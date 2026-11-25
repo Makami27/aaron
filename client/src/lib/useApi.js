@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from './api.js';
 
 export function useApi(path) {
-  const [state, setState] = useState({ loading: true });
+  const [state, setState] = useState({});
 
   const load = useCallback(async () => {
     try {
@@ -27,5 +27,7 @@ export function useApi(path) {
     const next = await load();
     setState((current) => (next.error ? { ...current, error: next.error } : next));
   }, [load]);
-  return { ...state, reload };
+  // Forgets what was loaded, for example after signing out.
+  const clear = useCallback(() => setState({}), []);
+  return { ...state, reload, clear };
 }

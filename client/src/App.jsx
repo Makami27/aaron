@@ -6,6 +6,7 @@ import { Header } from './components/Header.jsx';
 import { useBag } from './lib/bag.jsx';
 import { Home } from './pages/Home.jsx';
 
+const Admin = lazy(() => import('./pages/admin/Admin.jsx'));
 const Bag = lazy(() => import('./pages/Bag.jsx'));
 const Catalogue = lazy(() => import('./pages/Catalogue.jsx'));
 const Checkout = lazy(() => import('./pages/Checkout.jsx'));
@@ -46,6 +47,7 @@ export function App() {
           <Route path="/bag" element={<Bag />} />
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/order/:reference" element={<Order />} />
+          <Route path="/admin" element={<Admin />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>

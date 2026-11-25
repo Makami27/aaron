@@ -1,6 +1,7 @@
 // HTTP for checkout.
 import { Router } from 'express';
 import { z } from 'zod';
+import { checkoutLimit } from '../middleware/rateLimits.js';
 import { parseOrThrow } from '../middleware/validate.js';
 import { checkout } from '../services/checkout.js';
 
@@ -40,7 +41,7 @@ const checkoutSchema = z.object({
     ),
 });
 
-checkoutRouter.post('/', async (req, res) => {
+checkoutRouter.post('/', checkoutLimit, async (req, res) => {
   const request = parseOrThrow(checkoutSchema, req.body);
   res.status(201).json(await checkout(request));
 });

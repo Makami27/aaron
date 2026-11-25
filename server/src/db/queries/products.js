@@ -49,18 +49,61 @@ export async function findProductBySlug(db, slug) {
   return rows[0];
 }
 
+export async function findAllProducts(db) {
+  const { rows } = await db.query(
+    `SELECT ${PRODUCT_COLUMNS}, ${AVAILABLE} AS available FROM products p ORDER BY p.id`,
+  );
+  return rows;
+}
+
+const INSERT_PRODUCT = `
+  INSERT INTO products AS p (slug, name, description, price_kobo, stock, case_metal, case_size_mm,
+                             strap, ground_color, image_front, image_side, image_stone, is_active)
+  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`;
+
+const insertValues = (product) => [
+  product.slug,
+  product.name,
+  product.description,
+  product.priceKobo,
+  product.stock,
+  product.caseMetal,
+  product.caseSizeMm,
+  product.strap,
+  product.groundColor,
+  product.imageFront,
+  product.imageSide,
+  product.imageStone,
+  product.isActive,
+];
+
+export async function insertProduct(db, product) {
+  const { rows } = await db.query(
+    `${INSERT_PRODUCT} RETURNING ${PRODUCT_COLUMNS}`,
+    insertValues(product),
+  );
+  return rows[0];
+}
+
 export async function insertProductIfMissing(db, product) {
-  await db.query(
-    `INSERT INTO products (slug, name, description, price_kobo, stock, case_metal, case_size_mm,
-                           strap, ground_color, image_front, image_side, image_stone)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-     ON CONFLICT (slug) DO NOTHING`,
+  await db.query(`${INSERT_PRODUCT} ON CONFLICT (slug) DO NOTHING`, insertValues(product));
+}
+
+// Stock is left out on purpose: see changeStock in services/adminProducts.js.
+export async function updateProduct(db, id, product) {
+  const { rows } = await db.query(
+    `UPDATE products p
+        SET slug = $2, name = $3, description = $4, price_kobo = $5, case_metal = $6,
+            case_size_mm = $7, strap = $8, ground_color = $9, image_front = $10,
+            image_side = $11, image_stone = $12, is_active = $13
+      WHERE p.id = $1
+      RETURNING ${PRODUCT_COLUMNS}`,
     [
+      id,
       product.slug,
       product.name,
       product.description,
       product.priceKobo,
-      product.stock,
       product.caseMetal,
       product.caseSizeMm,
       product.strap,
@@ -68,8 +111,10 @@ export async function insertProductIfMissing(db, product) {
       product.imageFront,
       product.imageSide,
       product.imageStone,
+      product.isActive,
     ],
   );
+  return rows[0];
 }
 
 export async function findProductsByIds(db, productIds) {
@@ -91,4 +136,8 @@ export async function lockProducts(client, productIds) {
 // The subtraction happens inside the database, so two sales at once can't overwrite each other.
 export async function takeStock(client, productId, quantity) {
   await client.query('UPDATE products SET stock = stock - $2 WHERE id = $1', [productId, quantity]);
+}
+
+export async function addStock(client, productId, change) {
+  await client.query('UPDATE products SET stock = stock + $2 WHERE id = $1', [productId, change]);
 }

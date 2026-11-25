@@ -20,9 +20,19 @@ services:
     env_file: .env
     environment:
       DATABASE_URL: postgres://aaron:aaron@db:5432/aaron
+      PAYSTACK_BASE_URL: ${DOCKER_PAYSTACK_BASE_URL:-http://paystack:5050}
     ports: ['3000:3000']
     depends_on:
       db: { condition: service_healthy }
+
+  # Local stand-in for Paystack. Not used when DOCKER_PAYSTACK_BASE_URL points at the real one.
+  paystack:
+    build: .
+    command: npm run dev:paystack
+    env_file: .env
+    environment:
+      FAKE_PAYSTACK_WEBHOOK_URL: http://app:3000/api/webhooks/paystack
+    ports: ['5050:5050']
 
 volumes:
   db-data:

@@ -25,6 +25,9 @@ export const config = {
   appUrl: required('APP_URL'),
   databaseUrl: required('DATABASE_URL'),
   holdMinutes: Number(process.env.HOLD_MINUTES ?? 15),
+  adminPassword: requiredSecret('ADMIN_PASSWORD'),
+  loginsPer15Minutes: Number(process.env.LOGINS_PER_15_MINUTES ?? 10),
+  checkoutsPerMinute: Number(process.env.CHECKOUTS_PER_MINUTE ?? 10),
   paystack: {
     secretKey: requiredSecret('PAYSTACK_SECRET_KEY'),
     baseUrl: process.env.PAYSTACK_BASE_URL || 'https://api.paystack.co',

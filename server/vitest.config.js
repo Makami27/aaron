@@ -14,6 +14,9 @@ export default defineConfig({
       PAYSTACK_BASE_URL: 'http://localhost:5051',
       ADMIN_PASSWORD: 'password-for-tests',
       HOLD_MINUTES: '15',
+      // High enough that the tests never meet the limits.
+      LOGINS_PER_15_MINUTES: '1000',
+      CHECKOUTS_PER_MINUTE: '100000',
     },
   },
 });

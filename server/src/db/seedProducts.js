@@ -15,6 +15,7 @@ function watch(slug, name, description, priceNaira, stock, caseMetal, caseSizeMm
     imageFront: `/images/${slug}-front.webp`,
     imageSide: `/images/${slug}-side.webp`,
     imageStone: `/images/${slug}-stone.webp`,
+    isActive: true,
   };
 }
 

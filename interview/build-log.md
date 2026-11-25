@@ -25,3 +25,35 @@ before React. Numbers are in [06-scaling-and-failures.md](06-scaling-and-failure
 
 Surprise: telling the page it was on 4G did not make the 3D load on a throttled line. The second check
 (how fast did the poster itself download?) caught it. Good: that check is the one Safari and Firefox rely on.
+
+## 5. Bag, checkout and orders (naive)
+Guest checkout creates a pending order and starts a Paystack payment. Nothing is held yet.
+A fake Paystack (`server/dev/fake-paystack.js`) stands in for the real one, because Paystack can't
+reach localhost and the tests must not use the internet.
+
+Paystack's docs were being moved to a new webhook header (`Paystack-Signature`) while this was built,
+so the signature check accepts both the new and the older `X-Paystack-Signature`.
+
+## 6. Paystack webhook (naive)
+Signature check on the raw body from the start. No idempotency. All 20 ordinary tests passed.
+
+## 7. Tests that break it
+Six tests, six failures. The last watch was sold ten times. One payment took three units.
+Also tried the obvious patch, "skip if the order is already paid": it passes when copies arrive one
+after another and fails when they arrive together.
+
+## 8. Fix 1: stock holds
+Lock the product rows, count pending unexpired orders as held, then insert.
+
+## 9. Fix 2: idempotent webhooks
+Event row with a UNIQUE rule, in the same transaction as the order and the stock. Late payments and
+wrong amounts go to `refund_due`.
+
+Then each safeguard was removed on purpose to see whether a test notices. Removing the row lock was
+**not** noticed: the connection pool starts empty, so one open connection handled all ten buyers one
+after another and nothing raced. The tests now open every connection first. See
+[04-hard-problem.md](04-hard-problem.md).
+
+## 10. Admin
+Password sign-in with hashed session tokens, products, stock by difference, orders one step at a time.
+Units that a buyer is paying for can't be removed from stock.

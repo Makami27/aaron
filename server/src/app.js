@@ -2,6 +2,7 @@
 import compression from 'compression';
 import express from 'express';
 import { healthRouter } from './routes/health.js';
+import { adminRouter } from './routes/admin.js';
 import { checkoutRouter } from './routes/checkout.js';
 import { ordersRouter } from './routes/orders.js';
 import { paystackWebhookRouter } from './routes/paystackWebhook.js';
@@ -20,6 +21,7 @@ app.use('/api/health', healthRouter);
 app.use('/api/products', productsRouter);
 app.use('/api/checkout', checkoutRouter);
 app.use('/api/orders', ordersRouter);
+app.use('/api/admin', adminRouter);
 
 app.use('/api', routeNotFound);
 serveClient(app);

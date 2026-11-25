@@ -1,0 +1,149 @@
+.admin-sign-in {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 24rem;
+  margin-top: 2rem;
+}
+
+.admin-tabs {
+  display: flex;
+  gap: 1.75rem;
+  margin: 1.5rem 0 2rem;
+}
+
+.admin-tabs button {
+  padding: 0.5rem 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  cursor: pointer;
+}
+
+.admin-tabs button[aria-pressed='true'] {
+  border-color: var(--lapis);
+}
+
+.admin-tabs button:last-child {
+  margin-left: auto;
+  color: var(--slate);
+}
+
+.admin-scroll {
+  overflow-x: auto;
+}
+
+.admin-table {
+  width: 100%;
+  margin-top: 1.25rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-table th,
+.admin-table td {
+  padding: 0.85rem 1.25rem 0.85rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.admin-table th {
+  color: var(--slate);
+  font-weight: 400;
+}
+
+.admin-number {
+  white-space: nowrap;
+}
+
+.admin-status {
+  white-space: nowrap;
+}
+
+.admin-status::before {
+  content: '';
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  background: #9aa4bd;
+}
+
+.admin-status-paid::before,
+.admin-status-packed::before,
+.admin-status-shipped::before {
+  background: var(--lapis);
+}
+
+.admin-status-delivered::before {
+  background: #0b6b4c;
+}
+
+.admin-status-refund_due::before {
+  background: var(--warning);
+}
+
+.admin-note {
+  display: block;
+  color: var(--warning);
+}
+
+.admin-button {
+  padding: 0.4rem 1rem;
+  border: 1px solid #aeb7cc;
+  border-radius: 1.5rem;
+  background: #fff;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.admin-button:hover {
+  border-color: var(--lapis);
+}
+
+.admin-swatch {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  margin-right: 0.75rem;
+  border-radius: 50%;
+  vertical-align: -0.15rem;
+}
+
+.admin-stock {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.admin-stock input {
+  width: 6.5rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid #aeb7cc;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.admin-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  max-width: 52rem;
+}
+
+.admin-form h2,
+.admin-form-wide {
+  grid-column: 1 / -1;
+}
+
+.admin-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+@media (max-width: 40rem) {
+  .admin-form {
+    grid-template-columns: 1fr;
+  }
+}

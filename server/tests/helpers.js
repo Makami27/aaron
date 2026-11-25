@@ -9,7 +9,9 @@ import { insertProductIfMissing, lockProducts } from '../src/db/queries/products
 
 export async function emptyDatabase() {
   await repairStockUpdates();
-  await pool.query('TRUNCATE products, orders, payment_events RESTART IDENTITY CASCADE');
+  await pool.query(
+    'TRUNCATE products, orders, payment_events, admin_sessions RESTART IDENTITY CASCADE',
+  );
 }
 
 export async function createProduct(overrides = {}) {
@@ -26,6 +28,7 @@ export async function createProduct(overrides = {}) {
     imageFront: '/front.webp',
     imageSide: '/side.webp',
     imageStone: '/stone.webp',
+    isActive: true,
     ...overrides,
   };
   await insertProductIfMissing(pool, product);

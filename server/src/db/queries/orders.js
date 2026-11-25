@@ -112,3 +112,29 @@ export async function markRefundDue(client, orderId, reason) {
   );
   return `refund due (${reason})`;
 }
+
+const RECENT_ORDERS = 200;
+
+export async function findRecentOrders(db) {
+  const { rows } = await db.query(
+    `SELECT ${ORDER_COLUMNS},
+            (SELECT json_agg(json_build_object('productName', i.product_name, 'quantity', i.quantity)
+                             ORDER BY i.product_id)
+               FROM order_items i WHERE i.order_id = o.id) AS items
+       FROM orders o
+      ORDER BY o.id DESC
+      LIMIT ${RECENT_ORDERS}`,
+  );
+  return rows;
+}
+
+// The old status is part of the WHERE, so two admins clicking at once can't skip a step.
+export async function moveOrder(db, orderId, fromStatus, toStatus) {
+  const { rows } = await db.query(
+    `UPDATE orders o SET status = $3
+      WHERE o.id = $1 AND o.status = $2
+      RETURNING ${ORDER_COLUMNS}`,
+    [orderId, fromStatus, toStatus],
+  );
+  return rows[0];
+}
