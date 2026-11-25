@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import { Footer } from './components/Footer.jsx';
 import { Header } from './components/Header.jsx';
+import { Home } from './pages/Home.jsx';
 
 const Catalogue = lazy(() => import('./pages/Catalogue.jsx'));
 const Product = lazy(() => import('./pages/Product.jsx'));
@@ -33,6 +34,7 @@ export function App() {
       <Header bagCount={0} />
       <Suspense fallback={<main className="page" />}>
         <Routes>
+          <Route path="/" element={<Home />} />
           <Route path="/watches" element={<Catalogue />} />
           <Route path="/watches/:slug" element={<Product />} />
           <Route path="*" element={<NotFound />} />
