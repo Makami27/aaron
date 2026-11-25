@@ -1,0 +1,177 @@
+# 03. Decisions
+
+## A pending order is the stock hold
+Problem: units must be set aside while a buyer pays, and come back if they don't.
+Options: A) a `reserved` counter on the product; B) a separate `holds` table; C) count pending, unexpired orders.
+Chose: C
+Why: there is one source of truth. An expired hold stops counting by itself, so no background job is needed.
+Trade-off: availability is a small subquery instead of a column read. There is a partial index for it.
+Say it in an interview: "I don't store 'reserved' anywhere. A pending order with time left is the hold, so nothing can drift out of sync and nothing has to clean up."
+Where in code: `server/src/db/queries/products.js` (`AVAILABLE`)
+
+## Row locks, not optimistic retries
+Problem: two buyers must not pass the same stock check.
+Options: A) `SELECT … FOR UPDATE`; B) a version column and retry; C) SERIALIZABLE isolation and retry.
+Chose: A
+Why: buyers fight over the same few rows, which is exactly when retries waste work. Locks also need no retry code.
+Trade-off: buyers of the same watch queue behind each other for a few milliseconds.
+Say it in an interview: "Contention on the last item is the normal case here, so I made buyers wait instead of making them retry. I lock rows in id order so they can't deadlock."
+Where in code: `server/src/db/queries/products.js` (`lockProducts`), `server/src/services/checkout.js` (`holdStock`)
+
+## A unique rule makes webhooks idempotent
+Problem: Paystack can deliver one event many times, even at once.
+Options: A) check the order status in code; B) Redis lock; C) UNIQUE rule on (event type, transaction id).
+Chose: C, with a status check under lock as a second layer
+Why: A fails when copies arrive together (tested). B is another service to run and to fail.
+Trade-off: the table grows forever. Fine at this size.
+Say it in an interview: "The database refuses the second copy. The event row and the stock change are in one transaction, so either both happen or neither does."
+Where in code: `server/src/db/queries/paymentEvents.js` (`insertPaymentEvent`), `server/src/services/payments.js` (`handlePaystackEvent`)
+
+## Only a verified webhook can mark an order paid
+Problem: the redirect back to the shop can be faked by typing an address.
+Options: A) trust the redirect; B) call Paystack's verify endpoint on redirect; C) webhook only.
+Chose: C
+Why: the buyer may close the tab, and a redirect proves nothing. One path to "paid" is easier to reason about than two.
+Trade-off: if a webhook never arrives, the order stays unpaid. A reconciliation job is listed in 08-limitations.
+Say it in an interview: "Coming back from Paystack changes nothing. The order page only reads the status. There is no route that can set an order to paid except the signed webhook, not even for the admin."
+Where in code: `server/src/routes/paystackWebhook.js`, `server/src/services/adminOrders.js` (`STEP_BEFORE`)
+
+## Accept both Paystack signature headers
+Problem: Paystack's docs describe a new `Paystack-Signature` header and mark `X-Paystack-Signature` as deprecated, but many accounts still get the old one.
+Options: A) old only; B) new only; C) new when a webhook secret is set, otherwise old.
+Chose: C
+Why: A would stop working one day. B may not work today. Both need a secret, so neither is a weaker door.
+Trade-off: about 15 more lines, and the new header could only be tested against our own signatures.
+Say it in an interview: "I hash the raw bytes, compare in constant time, and for the newer header also reject timestamps older than five minutes."
+Where in code: `server/src/services/paystack.js` (`isGenuineWebhook`)
+
+## clock_timestamp(), not now()
+Problem: a transaction that waits for a lock must not use the time it started.
+Options: A) `now()`; B) `clock_timestamp()`; C) the Node clock.
+Chose: B
+Why: A is the transaction's start time. C lets two servers with different clocks disagree.
+Trade-off: none that matters here.
+Say it in an interview: "In Postgres now() is frozen at the start of the transaction. I have a test that oversells if you use it."
+Where in code: `server/src/db/queries/orders.js` (`CURRENT_STATUS`), `server/src/db/queries/products.js` (`AVAILABLE`)
+
+## Late or wrong money becomes refund_due
+Problem: money can arrive after the hold ended, or in the wrong amount.
+Options: A) reject the webhook; B) always fulfil; C) fulfil if stock is free, otherwise mark for refund.
+Chose: C
+Why: A pretends the money didn't move. B oversells.
+Trade-off: a person has to do the refund.
+Say it in an interview: "You can't refuse money that has already moved, so the system records the truth and flags it."
+Where in code: `server/src/services/payments.js` (`settleOrder`, `hasStockFor`)
+
+## Call Paystack outside the transaction
+Problem: starting a payment is a network call that can take seconds.
+Options: A) inside the transaction; B) after commit, and undo if it fails.
+Chose: B
+Why: A keeps the product row locked while Paystack thinks.
+Trade-off: if the server dies between the commit and Paystack's answer, the hold lives until it expires.
+Say it in an interview: "Never hold a database lock across a network call. If Paystack fails, I expire the order, which gives the stock back."
+Where in code: `server/src/services/checkout.js` (`startPayment`)
+
+## A checkout key per bag
+Problem: a double click must not create two orders, and a shopper who edits the bag must not be blocked by their own hold.
+Options: A) disable the button; B) a key per bag plus a hash of the request.
+Chose: B (and the button is disabled too)
+Why: same key and same content returns the same order. Same key and new content replaces the old hold.
+Trade-off: an advisory lock and a partial unique index to explain.
+Say it in an interview: "The client names its bag with a UUID. The server uses it as an idempotency key, and the database allows one pending order per key."
+Where in code: `server/src/services/checkout.js` (`findOrCreateOrder`), `server/src/db/migrations/003_stock_holds.sql`
+
+## Stock changes by a difference
+Problem: an admin who types a total from an old page erases sales made since.
+Options: A) set the total; B) add or remove units.
+Chose: B, and never below what buyers are holding
+Why: "+1" is right whatever happened in between.
+Trade-off: after a stock-take you work out the difference yourself.
+Say it in an interview: "Setting a number is a lost update waiting to happen. Adding a number isn't."
+Where in code: `server/src/services/adminProducts.js` (`changeStock`)
+
+## Guest checkout with a private link
+Problem: buyers need to see their order without accounts.
+Options: A) accounts; B) order number plus email; C) a long random reference in the link.
+Chose: C
+Why: accounts are outside the MVP. The reference has 122 random bits, and the page shows no contact details.
+Trade-off: lose the link, lose the page.
+Say it in an interview: "The link is the key, so I kept the phone, email and address off that page."
+Where in code: `server/src/services/orders.js` (`getOrderForBuyer`)
+
+## One admin password, sessions in the database
+Problem: the admin needs a simple lock.
+Options: A) JWT; B) session table; C) full user accounts.
+Chose: B
+Why: signing out really ends the session, which a plain JWT can't do. Only token hashes are stored.
+Trade-off: everyone shares one password, so there is no record of who did what.
+Say it in an interview: "HttpOnly, SameSite=Strict cookie, random token, hashed at rest, login rate limited."
+Where in code: `server/src/services/adminAuth.js`, `server/src/routes/admin.js`
+
+## Plain SQL with pg, no ORM
+Problem: talk to PostgreSQL.
+Options: A) Prisma or Sequelize; B) Knex; C) `pg` with SQL in `db/queries`.
+Chose: C
+Why: the locks and the availability query are the point of this project. They should be readable as SQL.
+Trade-off: column lists are written by hand.
+Say it in an interview: "The interesting part is the SQL, so I didn't hide it."
+Where in code: `server/src/db/queries/`
+
+## One Express app serves everything
+Problem: serve the API and the client.
+Options: A) nginx and a separate API; B) Express serves the built client.
+Chose: B
+Why: one origin means no CORS, and the admin cookie can be SameSite=Strict. One container.
+Trade-off: Node serves static files, which a CDN would do better.
+Say it in an interview: "Simplest thing that works. A CDN goes in front without code changes, because asset names are hashed."
+Where in code: `server/src/middleware/clientFiles.js`
+
+## The hero: still copy in the HTML, poster, lazy 3D
+Problem: the naive 3D hero left a blank screen for many seconds on 3G.
+Options: A) ship less 3D; B) poster and lazy 3D; C) B plus a still copy of the hero in the HTML.
+Chose: C
+Why: each step was measured. See 06-scaling-and-failures.
+Trade-off: the hero markup exists twice, in `client/index.html` and `client/src/hero/Hero.jsx`.
+Say it in an interview: "The poster is rendered by the same camera and lights as the 3D, so when the 3D arrives the watch just starts to move."
+Where in code: `client/index.html`, `client/src/hero/Hero3d.jsx`, `client/src/hero/studio.js`
+
+## Two ways to spot a slow connection
+Problem: `navigator.connection` exists only in Chromium browsers.
+Options: A) use it alone; B) time the poster download as well.
+Chose: B
+Why: the poster is a free speed test that works everywhere. In testing it caught a slow line that claimed to be 4G.
+Trade-off: a cached poster says nothing, so a returning visitor on a slow line may get the 3D.
+Say it in an interview: "I ask the browser, then I check the evidence."
+Where in code: `client/src/hero/shouldLoad3d.js`
+
+## Images and the GLB are generated by code
+Problem: a fictional brand needs pictures of twelve watches that don't exist.
+Options: A) stock photos of other brands; B) AI images; C) model it in three.js and render.
+Chose: C
+Why: no licences, the twelve look like one family, and the poster matches the 3D exactly. The stones are painted with layered noise.
+Trade-off: they are renders, not photographs.
+Say it in an interview: "One script builds the model, compresses it from 2 MB to about 220 KB with meshopt and WebP, and renders every picture in headless Chrome."
+Where in code: `tools/assets/` (`build.mjs`, `watch.js`, `stones.js`)
+
+## A fake Paystack for local work and tests
+Problem: Paystack can't reach localhost, and tests must not use the internet.
+Options: A) a tunnel; B) mock the module; C) a small server that behaves like Paystack.
+Chose: C
+Why: the real HTTP client code and the real signature check run in every test.
+Trade-off: it only copies what we use, so a first run with a real test key is still needed.
+Say it in an interview: "It also has a button that sends the webhook three times at once."
+Where in code: `server/dev/fake-paystack.js`
+
+## Every dependency, and why
+- `express`: routing. Version 5 passes async errors to the error handler.
+- `pg`: PostgreSQL driver.
+- `zod`: input checks at the edge, with readable messages.
+- `cookie-parser`: reads the admin cookie.
+- `express-rate-limit`: slows password guessing and hold hoarding.
+- `compression`: gzip. It matters on 3G.
+- `vitest`, `supertest`: tests and HTTP calls in tests.
+- `react`, `react-dom`, `react-router-dom`: the client.
+- `three`, `@react-three/fiber`: the 3D hero, in its own file that loads late.
+- `vite`, `@vitejs/plugin-react`: build and dev server.
+- `prettier`: one formatter.
+- In `tools/` only, never shipped: `puppeteer-core`, `sharp`, `@gltf-transform/*`, `meshoptimizer`, `@fontsource-variable/commissioner`.

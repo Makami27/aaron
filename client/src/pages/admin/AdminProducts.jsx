@@ -53,6 +53,34 @@ function ProductRow({ product, onEdit, onStockChange }) {
   );
 }
 
+function ProductTable({ products, onEdit, onStockChange }) {
+  return (
+    <table className="admin-table">
+      <thead>
+        <tr>
+          <th>Watch</th>
+          <th>Price</th>
+          <th>Stock</th>
+          <th>Add or remove units</th>
+          <th>
+            <span className="visually-hidden">Edit</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {products.map((product) => (
+          <ProductRow
+            key={product.id}
+            product={product}
+            onEdit={onEdit}
+            onStockChange={onStockChange}
+          />
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 export function AdminProducts() {
   const { result, error: loadError, reload } = useApi('/admin/products');
   const [editing, setEditing] = useState(null);
@@ -86,29 +114,7 @@ export function AdminProducts() {
         Add a watch
       </button>
       <div role="alert">{error && <p className="notice notice-warning">{error.message}</p>}</div>
-      <table className="admin-table">
-        <thead>
-          <tr>
-            <th>Watch</th>
-            <th>Price</th>
-            <th>Stock</th>
-            <th>Add or remove units</th>
-            <th>
-              <span className="visually-hidden">Edit</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {result.products.map((product) => (
-            <ProductRow
-              key={product.id}
-              product={product}
-              onEdit={setEditing}
-              onStockChange={changeStock}
-            />
-          ))}
-        </tbody>
-      </table>
+      <ProductTable products={result.products} onEdit={setEditing} onStockChange={changeStock} />
     </div>
   );
 }

@@ -1,4 +1,5 @@
-.bag-empty {
+.bag-empty,
+.bag-waiting {
   margin-top: 2rem;
 }
 

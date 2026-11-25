@@ -46,7 +46,7 @@ function BagLine({ line, onChange }) {
         {product.available < quantity && (
           <p className="bag-warning">
             {product.available === 0
-              ? 'None free right now. Another shopper may be paying for the last one.'
+              ? 'None free right now. Someone may be paying for the last one.'
               : `Only ${product.available} free right now.`}
           </p>
         )}
@@ -61,7 +61,7 @@ function BagLine({ line, onChange }) {
 }
 
 export default function Bag() {
-  const { items, setQuantity } = useBag();
+  const { items, reference, setQuantity } = useBag();
   const { result, error } = useApi('/products');
 
   if (error) return <main className="page notice-warning">{error.message}</main>;
@@ -83,6 +83,11 @@ export default function Bag() {
   return (
     <main className="page">
       <h1 className="page-title">Bag</h1>
+      {reference && (
+        <p className="bag-waiting">
+          You started paying for this bag. <Link to={`/order/${reference}`}>Open that order</Link>
+        </p>
+      )}
       <ul className="bag-lines">
         {lines.map((line) => (
           <BagLine key={line.productId} line={line} onChange={setQuantity} />

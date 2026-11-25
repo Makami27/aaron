@@ -57,3 +57,13 @@ after another and nothing raced. The tests now open every connection first. See
 ## 10. Admin
 Password sign-in with hashed session tokens, products, stock by difference, orders one step at a time.
 Units that a buyer is paying for can't be removed from stock.
+
+## 11. The whole journey in a real browser
+Two buyers, one Moss agate. The second was refused, the first paid with three webhooks at once, the admin
+packed the order and the buyer's page showed it. Found one wording problem: a shopper's own hold made their bag
+say someone else was paying, so the bag now links to the order that is waiting.
+
+## 12. Load test, final hero measurements, documents
+200 buyers for 10 units, three times: ten sold each time. Hero measured again, naive and final back to back.
+Also found: the seed would have brought back a watch whose address the admin had changed. It now only fills
+an empty shop.

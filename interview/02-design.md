@@ -50,7 +50,9 @@ available = products.stock − units in pending orders whose hold has not expire
 - There is no second number that can drift away from the truth.
 - `products.stock` only drops when a payment is confirmed.
 
-A small timer also marks old pending orders `expired`, but only so the admin list reads well.
+There is no timer at all. `expired` is worked out when an order is read: pending, and the hold time has
+passed. The word `expired` is only written to the row when an order is replaced or its payment could
+not be started.
 
 ### Tables
 
@@ -89,7 +91,11 @@ A small timer also marks old pending orders `expired`, but only so the admin lis
 | Column | Constraint | Why |
 |--------|-----------|-----|
 | `(event_type, transaction_id)` | UNIQUE | The idempotency lock. The second copy of an event can't be inserted. |
+| `transaction_id` | text | Paystack ids can be larger than a JavaScript number holds exactly. |
 | `payload` | JSONB | Evidence when something looks wrong. |
+
+`payment_events.reference` is not a foreign key on purpose. An event for an order we don't know must
+still be recorded.
 
 **admin_sessions**: stores a hash of the session token and an expiry. A leaked table gives nobody a session.
 
@@ -110,7 +116,7 @@ Errors always look like `{ "error": { "code": "SOLD_OUT", "message": "…" } }`.
 | GET | `/api/admin/products` | | `{ products }` | 401 |
 | POST | `/api/admin/products` | product fields | 201 | 400, 409 |
 | PUT | `/api/admin/products/:id` | product fields | `{ product }` | 400, 404 |
-| POST | `/api/admin/products/:id/stock` | `{ change: -2 }` | `{ product }` | 409 `NOT_ENOUGH_STOCK` |
+| POST | `/api/admin/products/:id/stock` | `{ change: -2 }` | `{ product }` | 409 `NOT_ENOUGH_STOCK` (also when the units are held by buyers) |
 | GET | `/api/admin/orders` | | `{ orders }` | 401 |
 | POST | `/api/admin/orders/:id/advance` | `{ to: "packed" }` | `{ order }` | 409 `INVALID_TRANSITION` |
 

@@ -8,6 +8,7 @@
     "dev:paystack": "node --env-file-if-exists=../.env dev/fake-paystack.js",
     "migrate": "node --env-file-if-exists=../.env src/db/migrate.js",
     "seed": "node --env-file-if-exists=../.env src/db/seed.js",
+    "load-test": "node --env-file-if-exists=../.env dev/load-test.js",
     "test": "node --env-file-if-exists=../.env ../node_modules/vitest/vitest.mjs run"
   },
   "dependencies": {

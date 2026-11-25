@@ -1,0 +1,48 @@
+# 08. Limitations
+
+## Not verified yet
+
+- **Docker.** Docker was not installed on the machine this was built on. `Dockerfile` and
+  `docker-compose.yml` were written carefully but never run. Everything else was run directly with Node 26
+  and PostgreSQL 18. Run `docker compose up --build` before showing this to anyone.
+- **Real Paystack.** Only the fake Paystack was used. The request and response shapes come from Paystack's
+  public OpenAPI file. Paystack's documentation pages could not be opened by the tool, so the two signature
+  schemes come from search results and third-party guides. Try one payment with a real `sk_test_` key and
+  a tunnel for the webhook.
+- **The newer `Paystack-Signature` header** is tested only with signatures we made ourselves.
+- **GitHub Actions** has not run, because the project has not been pushed.
+
+## Known gaps
+
+- **No reconciliation.** If a webhook never arrives, a paid order stays unpaid in our database.
+- **Refunds are manual.** `refund_due` tells the admin. The refund happens in the Paystack dashboard.
+- **A crash between saving the order and reaching Paystack** leaves a hold with no payment page. The same bag
+  gets "already being prepared" until the hold ends.
+- **A buyer who edits the bag, then pays on the old Paystack page as well, pays twice** for two orders. Both are
+  honest orders if stock allows.
+- **Hold hoarding** is slowed (2 per watch, a limit per IP), not prevented. Behind a proxy, Express must be told
+  to trust it, or every buyer shares one IP address and one limit.
+- **One admin password.** No accounts, no record of who did what.
+- **No email.** A buyer who loses the order link can't find the order.
+- **The client says "15 minutes"** in its text. If `HOLD_MINUTES` changes, change the text too.
+- **The hero markup exists twice** (`client/index.html` and `client/src/hero/Hero.jsx`) and must be kept in step.
+- **No image upload.** The admin types a path or an address.
+- **Product pictures are renders**, not photographs, and all products share one model.
+- **No browser tests in the repository.** The full flow was driven once in real Chrome by a throwaway script.
+- **Search engines** see only the hero text, because the rest is rendered in the browser.
+
+## Roadmap (not built)
+
+### AI photo-to-3D for every product
+Turn the admin's photos into a 3D model for each watch.
+
+1. Background removal on the uploaded photos.
+2. Photo to mesh through the Meshy API, as a background job with retries.
+3. Mesh optimization: the same meshopt and WebP steps as `tools/assets/build.mjs`.
+4. Automatic quality check: triangle count, file size, missing textures, renders compared with the photos.
+5. Human review in the admin before anything goes live.
+
+### Courier API integration
+Create a shipment when an order becomes `packed`, save the tracking number, and move the order to `shipped` and
+`delivered` from the courier's webhooks. Those webhooks need the same idempotency as payments, so
+`payment_events` would become a general `webhook_events`.

@@ -26,6 +26,59 @@ function readForm(form, isNew) {
   };
 }
 
+function NumberField({ label, ...input }) {
+  return (
+    <label className="field">
+      {label}
+      <input type="number" required {...input} />
+    </label>
+  );
+}
+
+function ProductFields({ product, isNew }) {
+  const priceNaira = product.priceKobo && product.priceKobo / KOBO_PER_NAIRA;
+  return (
+    <>
+      {TEXT_FIELDS.map(({ name, label }) => (
+        <label key={name} className="field">
+          {label}
+          <input name={name} defaultValue={product[name]} required />
+        </label>
+      ))}
+      <NumberField
+        label="Price in naira"
+        name="priceNaira"
+        min="1"
+        step="0.01"
+        defaultValue={priceNaira}
+      />
+      {isNew && <NumberField label="Units in stock" name="stock" min="0" defaultValue="0" />}
+      <label className="field">
+        Case metal
+        <select name="caseMetal" defaultValue={product.caseMetal}>
+          <option value="steel">Steel</option>
+          <option value="gold">Gold</option>
+        </select>
+      </label>
+      <NumberField
+        label="Case size in mm"
+        name="caseSizeMm"
+        min="28"
+        max="50"
+        defaultValue={product.caseSizeMm}
+      />
+      <label className="field admin-form-wide">
+        Description
+        <textarea name="description" rows="3" defaultValue={product.description} required />
+      </label>
+      <label className="admin-form-wide">
+        <input name="isActive" type="checkbox" defaultChecked={product.isActive ?? true} /> Show in
+        the shop
+      </label>
+    </>
+  );
+}
+
 export function ProductForm({ product, onSaved, onCancel }) {
   const isNew = !product.id;
   const [error, setError] = useState(null);
@@ -44,55 +97,7 @@ export function ProductForm({ product, onSaved, onCancel }) {
   return (
     <form className="admin-form" onSubmit={handleSubmit}>
       <h2>{isNew ? 'Add a watch' : `Edit ${product.name}`}</h2>
-      {TEXT_FIELDS.map(({ name, label }) => (
-        <label key={name} className="field">
-          {label}
-          <input name={name} defaultValue={product[name]} required />
-        </label>
-      ))}
-      <label className="field">
-        Price in naira
-        <input
-          name="priceNaira"
-          type="number"
-          min="1"
-          step="0.01"
-          defaultValue={product.priceKobo && product.priceKobo / KOBO_PER_NAIRA}
-          required
-        />
-      </label>
-      {isNew && (
-        <label className="field">
-          Units in stock
-          <input name="stock" type="number" min="0" defaultValue="0" required />
-        </label>
-      )}
-      <label className="field">
-        Case metal
-        <select name="caseMetal" defaultValue={product.caseMetal}>
-          <option value="steel">Steel</option>
-          <option value="gold">Gold</option>
-        </select>
-      </label>
-      <label className="field">
-        Case size in mm
-        <input
-          name="caseSizeMm"
-          type="number"
-          min="28"
-          max="50"
-          defaultValue={product.caseSizeMm}
-          required
-        />
-      </label>
-      <label className="field admin-form-wide">
-        Description
-        <textarea name="description" rows="3" defaultValue={product.description} required />
-      </label>
-      <label className="admin-form-wide">
-        <input name="isActive" type="checkbox" defaultChecked={product.isActive ?? true} /> Show in
-        the shop
-      </label>
+      <ProductFields product={product} isNew={isNew} />
       <div role="alert" className="admin-form-wide">
         {error && <p className="notice notice-warning">{error.message}</p>}
       </div>
