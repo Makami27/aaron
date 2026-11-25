@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { app } from '../src/app.js';
+import { chargeSuccessEvent, signWithSecretKey } from '../dev/fake-paystack.js';
 import { pool } from '../src/db/pool.js';
 import { insertProductIfMissing } from '../src/db/queries/products.js';
 
@@ -56,4 +57,22 @@ export async function readStock(productId) {
 export async function readOrderStatus(reference) {
   const response = await request(app).get(`/api/orders/${reference}`);
   return response.body.order.status;
+}
+
+let lastTransactionId = 1000;
+
+export function paidEvent({ reference, amount, transactionId = ++lastTransactionId, ...rest }) {
+  const event = chargeSuccessEvent({ reference, amount, transactionId });
+  Object.assign(event.data, rest);
+  return event;
+}
+
+export function postWebhook(event, headers) {
+  const body = JSON.stringify(event);
+  const signature = signWithSecretKey(body, process.env.PAYSTACK_SECRET_KEY);
+  return request(app)
+    .post('/api/webhooks/paystack')
+    .set('Content-Type', 'application/json')
+    .set(headers ?? { 'x-paystack-signature': signature })
+    .send(body);
 }

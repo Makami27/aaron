@@ -22,6 +22,10 @@ export function useApi(path) {
     };
   }, [load]);
 
-  const reload = useCallback(async () => setState(await load()), [load]);
+  // If a reload fails, keep showing what we already have.
+  const reload = useCallback(async () => {
+    const next = await load();
+    setState((current) => (next.error ? { ...current, error: next.error } : next));
+  }, [load]);
   return { ...state, reload };
 }
