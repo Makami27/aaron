@@ -28,6 +28,7 @@
 
 .hero-title span:first-child {
   justify-self: end;
+  padding-right: 0.25em;
   text-align: right;
 }
 
@@ -45,6 +46,29 @@
   pointer-events: none;
 }
 
+.hero-poster,
+.hero-3d {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* The poster shows the same pose as the first 3D frame, so the swap reads as the watch waking up. */
+.hero-3d {
+  opacity: 0;
+  transition: opacity 500ms;
+}
+
+.hero-3d-ready {
+  opacity: 1;
+}
+
+.hero-poster-hidden {
+  opacity: 0;
+  transition: opacity 300ms 400ms;
+}
+
 .hero-text {
   z-index: 1;
   grid-row: 2;
@@ -57,6 +81,11 @@
   z-index: 1;
   grid-row: 2;
   grid-column: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: end;
+  gap: 0.75rem 1.5rem;
   align-self: end;
   justify-self: end;
 }
@@ -76,6 +105,7 @@
   }
   .hero-title span:first-child {
     justify-self: start;
+    padding: 0;
     text-align: left;
   }
   .hero-title span {
@@ -97,6 +127,7 @@
   }
   .hero-action {
     grid-row: 4;
+    justify-content: center;
     justify-self: stretch;
   }
   .hero-action .button {

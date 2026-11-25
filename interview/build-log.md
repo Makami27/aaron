@@ -17,3 +17,11 @@ Chrome returns a promise from `scrollTo` and React treats a returned value as a 
 ## 3. Landing page, naive 3D hero
 three.js is imported directly and there is no poster. Kept as its own commit so the "before" numbers
 are real. Measured with `tools/measure-hero.mjs`.
+
+## 4. Hero: poster first, lazy 3D
+Three changes, each measured: a poster image, three.js split into its own file that loads only when
+the page is idle and the connection is good, and a still copy of the hero in the HTML so it paints
+before React. Numbers are in [06-scaling-and-failures.md](06-scaling-and-failures.md).
+
+Surprise: telling the page it was on 4G did not make the 3D load on a throttled line. The second check
+(how fast did the poster itself download?) caught it. Good: that check is the one Safari and Firefox rely on.

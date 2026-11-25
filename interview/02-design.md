@@ -194,8 +194,8 @@ sequenceDiagram
 
 ## Slow connection rule for the hero
 
-1. The poster image is in the HTML response path and shows first.
+1. The HTML itself contains a still copy of the first screen, poster included, so it paints before React.
 2. The 3D code and model are fetched only after the page has loaded and the browser is idle.
 3. They are not fetched at all when: data saver is on, the connection reports 3G or slower, the poster
    itself downloaded slowly, reduced motion is requested, or WebGL is missing.
-4. If the model takes too long, the download is abandoned and the poster stays.
+4. If the 3D is not ready within 12 seconds, or fails in any way, we stop waiting and the poster stays.

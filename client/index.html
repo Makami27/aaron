@@ -17,9 +17,71 @@
       type="font/woff2"
       crossorigin
     />
+    <script>
+      // Only the landing page needs the poster, so only it asks for the poster early.
+      if (location.pathname === '/') {
+        const poster = document.createElement('link');
+        poster.rel = 'preload';
+        poster.as = 'image';
+        poster.type = 'image/avif';
+        poster.fetchPriority = 'high';
+        // Must match POSTER_SIZES in src/hero/Hero.jsx.
+        poster.imageSizes = '(max-width: 52rem) min(62svh, 112vw), min(92svh, 56vw)';
+        poster.imageSrcset =
+          '/images/hero-poster-640.avif 640w, /images/hero-poster-1200.avif 1200w';
+        document.head.append(poster);
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
+
+    <!--
+      A still copy of the first screen of src/hero/Hero.jsx. It paints before React has downloaded,
+      and React then replaces it with the real one. It is a template so other pages don't fetch the
+      poster. Keep the two in step.
+    -->
+    <template id="landing-shell">
+      <header class="header">
+        <a href="/" class="header-brand display">AARON</a>
+        <nav class="header-nav"><a href="/watches">Watches</a> <a href="/bag">Bag</a></nav>
+      </header>
+      <main class="on-dark">
+        <section class="hero">
+          <h1 class="hero-title"><span>Twelve stones,</span> <span>twelve watches.</span></h1>
+          <div class="hero-watch">
+            <picture>
+              <source
+                type="image/avif"
+                srcset="/images/hero-poster-640.avif 640w, /images/hero-poster-1200.avif 1200w"
+                sizes="(max-width: 52rem) min(62svh, 112vw), min(92svh, 56vw)"
+              />
+              <img
+                class="hero-poster"
+                src="/images/hero-poster-640.webp"
+                alt="AARON watch with a lapis lazuli dial, steel case and navy strap"
+                width="1200"
+                height="1200"
+                onload="performance.mark('hero-poster-ready')"
+              />
+            </picture>
+          </div>
+          <p class="hero-text">
+            Every AARON dial is cut from one piece of natural stone, so the watch on your wrist has
+            no twin.
+          </p>
+          <div class="hero-action">
+            <a href="/watches" class="button button-light">See the twelve</a>
+          </div>
+        </section>
+      </main>
+    </template>
+    <script>
+      if (location.pathname === '/') {
+        const shell = document.getElementById('landing-shell').content.cloneNode(true);
+        document.getElementById('root').append(shell);
+      }
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
