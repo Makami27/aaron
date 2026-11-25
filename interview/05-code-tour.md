@@ -13,7 +13,7 @@ Read in this order. The whole server takes about two hours.
 
 **Database**
 
-6. `server/src/db/migrations/001` to `005`: the tables, in the order the project grew.
+6. `server/src/db/migrations/`, files 001 to 005: the tables, in the order the project grew.
 7. `server/src/db/pool.js`: `withTransaction`.
 8. `server/src/db/queries/products.js`: find `AVAILABLE` and `lockProducts`.
 9. `server/src/db/queries/orders.js`: find `CURRENT_STATUS`.

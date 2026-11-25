@@ -5,7 +5,7 @@
 Measured with `tools/measure-hero.mjs`: real Chrome, 390×844 phone screen at 2x, cache off, CPU slowed 4x,
 median of three runs. Throttling uses the Chrome DevTools numbers (Slow 3G: 400 kbit/s and 2 s delay, Fast 3G:
 1.44 Mbit/s and 563 ms delay). Naive and final were measured one after the other on the same machine, a
-busy 2-core laptop, against the production server with gzip. Compare the rows with each other; don't read them as absolute numbers.
+busy 4-thread PC, against the production server with gzip. Compare the rows with each other; don't read them as absolute numbers.
 
 | Version | Network | First paint | Watch visible | 3D turning | Downloaded |
 |---------|---------|-------------|---------------|------------|------------|
@@ -29,7 +29,7 @@ Measured while building, on Slow 3G, earlier the same day:
 | Poster, and three.js in its own late file | 8.0 s | 7.9 s |
 | Plus a still copy of the hero in the HTML | 4.6 s | 6.4 s |
 
-The naive numbers moved from 12.6 s to 15.4 s between the two sessions because the laptop got busier. That is
+The naive numbers moved from 12.6 s to 15.4 s between the two sessions because the PC got busier. That is
 why the table above was measured back to back.
 
 ### What the buyer needs before the watch is visible
@@ -48,7 +48,7 @@ why the table above was measured back to back.
 ## Load test: buyers fighting over stock
 
 `npm run load-test -w server`: 200 buyers check out 10 units at once, then each payment's webhook is sent five
-times at once. Three runs, server and database on the same laptop, whose CPU was at 100% from other programs.
+times at once. Three runs, server and database on the same PC, whose CPU was at 100% from other programs.
 
 | Run | Accepted | Refused | Webhooks answered 200 | Paid | Stock left | Checkout p50 / p95 |
 |-----|----------|---------|-----------------------|------|------------|--------------------|

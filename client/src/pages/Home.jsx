@@ -29,8 +29,8 @@ export function Home() {
         <div className="home-stones-text">
           <h2>Choose the stone first</h2>
           <p>
-            The watch around it stays the same: one case, one set of hands, one movement. What
-            changes is the stone, and no two slabs of it match.
+            The watch around it stays simple: a round case in steel or gold, one set of hands, one
+            movement. What changes is the stone, and no two slabs of it match.
           </p>
         </div>
         {result && <StoneTray products={result.products} />}
