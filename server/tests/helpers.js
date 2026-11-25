@@ -76,3 +76,7 @@ export function postWebhook(event, headers) {
     .set(headers ?? { 'x-paystack-signature': signature })
     .send(body);
 }
+
+export async function setOrderStatus(reference, status) {
+  await pool.query('UPDATE orders SET status = $2 WHERE reference = $1', [reference, status]);
+}
