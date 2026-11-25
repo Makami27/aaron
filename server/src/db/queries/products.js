@@ -58,3 +58,15 @@ export async function insertProductIfMissing(db, product) {
     ],
   );
 }
+
+export async function findProductsByIds(db, productIds) {
+  const { rows } = await db.query(
+    `SELECT ${PRODUCT_COLUMNS} FROM products p WHERE p.id = ANY($1) AND p.is_active`,
+    [productIds],
+  );
+  return rows;
+}
+
+export async function setStock(db, productId, stock) {
+  await db.query('UPDATE products SET stock = $2 WHERE id = $1', [productId, stock]);
+}

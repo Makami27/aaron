@@ -178,3 +178,21 @@ textarea {
     transition-duration: 0.01ms !important;
   }
 }
+
+.field {
+  display: grid;
+  gap: 0.35rem;
+  color: var(--slate);
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid #aeb7cc;
+  border-radius: 4px;
+  background: #fff;
+  color: var(--ink);
+}

@@ -2,6 +2,8 @@
 import compression from 'compression';
 import express from 'express';
 import { healthRouter } from './routes/health.js';
+import { checkoutRouter } from './routes/checkout.js';
+import { ordersRouter } from './routes/orders.js';
 import { productsRouter } from './routes/products.js';
 import { serveClient } from './middleware/clientFiles.js';
 import { errorHandler, routeNotFound } from './middleware/errorHandler.js';
@@ -13,6 +15,8 @@ app.use(express.json());
 
 app.use('/api/health', healthRouter);
 app.use('/api/products', productsRouter);
+app.use('/api/checkout', checkoutRouter);
+app.use('/api/orders', ordersRouter);
 
 app.use('/api', routeNotFound);
 serveClient(app);

@@ -8,6 +8,12 @@ export default defineConfig({
     env: {
       DATABASE_URL:
         process.env.TEST_DATABASE_URL ?? 'postgres://aaron:aaron@localhost:5432/aaron_test',
+      APP_URL: 'http://localhost:3000',
+      PAYSTACK_SECRET_KEY: 'sk_test_for_tests',
+      PAYSTACK_WEBHOOK_SECRET: 'whsec_for_tests',
+      PAYSTACK_BASE_URL: 'http://localhost:5051',
+      ADMIN_PASSWORD: 'password-for-tests',
+      HOLD_MINUTES: '15',
     },
   },
 });

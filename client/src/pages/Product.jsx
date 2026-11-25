@@ -1,6 +1,7 @@
 // One watch. The whole page takes the colour of its stone.
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { AddToBag } from '../components/AddToBag.jsx';
 import { formatPrice, groundStyle, isDarkColor } from '../lib/format.js';
 import { useApi } from '../lib/useApi.js';
 import './Product.css';
@@ -84,6 +85,7 @@ export default function Product() {
         <p className="product-description">{product.description}</p>
         <p className="product-price">{formatPrice(product.priceKobo)}</p>
         <p>{stockText(product.available)}</p>
+        <AddToBag product={product} />
         <Specifications product={product} />
       </div>
     </main>

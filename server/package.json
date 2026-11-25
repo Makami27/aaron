@@ -5,6 +5,7 @@
   "scripts": {
     "start": "node --env-file-if-exists=../.env src/index.js",
     "dev": "node --watch --env-file-if-exists=../.env src/index.js",
+    "dev:paystack": "node --env-file-if-exists=../.env dev/fake-paystack.js",
     "migrate": "node --env-file-if-exists=../.env src/db/migrate.js",
     "seed": "node --env-file-if-exists=../.env src/db/seed.js",
     "test": "node --env-file-if-exists=../.env ../node_modules/vitest/vitest.mjs run"

@@ -2,10 +2,13 @@
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { App } from './App.jsx';
+import { BagProvider } from './lib/bag.jsx';
 import './styles/base.css';
 
 createRoot(document.getElementById('root')).render(
   <BrowserRouter>
-    <App />
+    <BagProvider>
+      <App />
+    </BagProvider>
   </BrowserRouter>,
 );
