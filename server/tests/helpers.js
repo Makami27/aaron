@@ -4,10 +4,12 @@ import request from 'supertest';
 import { app } from '../src/app.js';
 import { chargeSuccessEvent, signWithSecretKey } from '../dev/fake-paystack.js';
 import { pool } from '../src/db/pool.js';
-import { insertProductIfMissing } from '../src/db/queries/products.js';
+import { insertOrder, insertOrderItem } from '../src/db/queries/orders.js';
+import { insertProductIfMissing, lockProducts } from '../src/db/queries/products.js';
 
 export async function emptyDatabase() {
-  await pool.query('TRUNCATE products, orders RESTART IDENTITY CASCADE');
+  await repairStockUpdates();
+  await pool.query('TRUNCATE products, orders, payment_events RESTART IDENTITY CASCADE');
 }
 
 export async function createProduct(overrides = {}) {
@@ -85,9 +87,52 @@ export async function setStock(productId, stock) {
   await pool.query('UPDATE products SET stock = $2 WHERE id = $1', [productId, stock]);
 }
 
-export async function expireHold(reference) {
+// Ends a hold now, or after a short time.
+export async function expireHold(reference, after = '0 seconds') {
   await pool.query(
-    `UPDATE orders SET hold_expires_at = now() - interval '1 second' WHERE reference = $1`,
-    [reference],
+    'UPDATE orders SET hold_expires_at = now() + $2::interval WHERE reference = $1',
+    [reference, after],
   );
+}
+
+// Simulates a failure in the middle of handling a payment.
+export async function breakStockUpdates() {
+  await pool.query(`
+    CREATE OR REPLACE FUNCTION refuse_update() RETURNS trigger LANGUAGE plpgsql
+      AS $$ BEGIN RAISE EXCEPTION 'simulated crash'; END $$;
+    CREATE TRIGGER refuse_stock_updates BEFORE UPDATE ON products
+      FOR EACH ROW EXECUTE FUNCTION refuse_update();`);
+}
+
+export async function repairStockUpdates() {
+  await pool.query('DROP TRIGGER IF EXISTS refuse_stock_updates ON products');
+}
+
+export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// A second buyer, played by hand, who holds the product lock until told to finish.
+export async function lockProductAsRival(productId) {
+  const client = await pool.connect();
+  const reference = `aaron-${randomUUID()}`;
+  await client.query('BEGIN');
+  await lockProducts(client, [productId]);
+
+  async function holdWatchAndCommit() {
+    const { customer, checkoutKey } = checkoutBody([]);
+    const order = { reference, checkoutKey, customer, requestHash: 'x', totalKobo: 100 };
+    const { id } = await insertOrder(client, { ...order, holdMinutes: 15 });
+    const item = { productId, productName: 'Test', unitPriceKobo: 100, quantity: 1 };
+    await insertOrderItem(client, id, item);
+    await client.query('COMMIT');
+    client.release();
+  }
+  return { reference, holdWatchAndCommit };
+}
+
+const POOL_SIZE = 10;
+
+// Opens every database connection first. With a cold pool, one open connection handles all the
+// requests one after another and nothing really happens at the same time.
+export async function warmUpPool() {
+  await Promise.all(Array.from({ length: POOL_SIZE }, () => pool.query('SELECT pg_sleep(0.1)')));
 }

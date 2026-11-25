@@ -93,6 +93,22 @@ export async function expireOrder(db, orderId) {
   ]);
 }
 
-export async function markOrderPaid(db, orderId) {
-  await db.query(`UPDATE orders SET status = 'paid', paid_at = now() WHERE id = $1`, [orderId]);
+export async function lockOrderByReference(client, reference) {
+  const { rows } = await client.query('SELECT id FROM orders WHERE reference = $1 FOR UPDATE', [
+    reference,
+  ]);
+  return rows[0]?.id;
+}
+
+export async function markOrderPaid(client, orderId) {
+  await client.query(`UPDATE orders SET status = 'paid', paid_at = now() WHERE id = $1`, [orderId]);
+  return 'paid';
+}
+
+export async function markRefundDue(client, orderId, reason) {
+  await client.query(
+    `UPDATE orders SET status = 'refund_due', paid_at = now(), status_note = $2 WHERE id = $1`,
+    [orderId, reason],
+  );
+  return `refund due (${reason})`;
 }

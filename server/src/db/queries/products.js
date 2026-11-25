@@ -88,6 +88,7 @@ export async function lockProducts(client, productIds) {
   ]);
 }
 
-export async function setStock(db, productId, stock) {
-  await db.query('UPDATE products SET stock = $2 WHERE id = $1', [productId, stock]);
+// The subtraction happens inside the database, so two sales at once can't overwrite each other.
+export async function takeStock(client, productId, quantity) {
+  await client.query('UPDATE products SET stock = stock - $2 WHERE id = $1', [productId, quantity]);
 }

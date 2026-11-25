@@ -11,7 +11,10 @@ const times = (count, work) => Promise.all(Array.from({ length: count }, work));
 const countStatus = (responses, status) =>
   responses.filter((response) => response.status === status).length;
 
-beforeEach(emptyDatabase);
+beforeEach(async () => {
+  await emptyDatabase();
+  await helpers.warmUpPool();
+});
 
 describe('two buyers, one watch', () => {
   test('ten buyers check out the last watch at once: one gets it', async () => {
@@ -73,4 +76,94 @@ test('two paid orders at once both take their stock', async () => {
     orders.map((reference) => postWebhook(paidEvent({ reference, amount: watch.priceKobo }))),
   );
   expect(await readStock(watch.id)).toBe(1);
+});
+
+describe('money that arrives in the wrong way', () => {
+  let watch;
+  let slowBuyer;
+
+  beforeEach(async () => {
+    watch = await createProduct({ stock: 1 });
+    slowBuyer = await postCheckout(checkoutBody([{ productId: watch.id, quantity: 1 }]));
+  });
+
+  const pay = (reference, overrides = {}) =>
+    postWebhook(paidEvent({ reference, amount: watch.priceKobo, ...overrides }));
+
+  test('late, but the watch is still free: the order is paid', async () => {
+    const { reference } = slowBuyer.body;
+    await helpers.expireHold(reference);
+    await pay(reference);
+    expect(await readOrderStatus(reference)).toBe('paid');
+    expect(await readStock(watch.id)).toBe(0);
+  });
+
+  test('late, and another buyer holds the watch: refund, and the other buyer keeps it', async () => {
+    const { reference } = slowBuyer.body;
+    await helpers.expireHold(reference);
+    const quickBuyer = await postCheckout(checkoutBody([{ productId: watch.id, quantity: 1 }]));
+
+    await pay(reference);
+    expect(await readOrderStatus(reference)).toBe('refund_due');
+
+    await pay(quickBuyer.body.reference);
+    expect(await readOrderStatus(quickBuyer.body.reference)).toBe('paid');
+    expect(await readStock(watch.id)).toBe(0);
+  });
+
+  test('late, and the watch was sold: refund', async () => {
+    const { reference } = slowBuyer.body;
+    await helpers.expireHold(reference);
+    const quickBuyer = await postCheckout(checkoutBody([{ productId: watch.id, quantity: 1 }]));
+    await pay(quickBuyer.body.reference);
+    await pay(reference);
+    expect(await readOrderStatus(reference)).toBe('refund_due');
+    expect(await readStock(watch.id)).toBe(0);
+  });
+
+  test('too little money: refund, and the stock is not taken', async () => {
+    const { reference } = slowBuyer.body;
+    await pay(reference, { amount: 100 });
+    expect(await readOrderStatus(reference)).toBe('refund_due');
+    expect(await readStock(watch.id)).toBe(1);
+  });
+
+  test('the right number in the wrong currency: refund', async () => {
+    const { reference } = slowBuyer.body;
+    await pay(reference, { currency: 'GHS' });
+    expect(await readOrderStatus(reference)).toBe('refund_due');
+  });
+});
+
+test('a crash halfway leaves nothing behind, so the retry works', async () => {
+  const watch = await createProduct({ stock: 1 });
+  const { body } = await postCheckout(checkoutBody([{ productId: watch.id, quantity: 1 }]));
+  const event = paidEvent({ reference: body.reference, amount: watch.priceKobo });
+
+  await helpers.breakStockUpdates();
+  expect((await postWebhook(event)).status).toBe(500);
+  await helpers.repairStockUpdates();
+  expect(await readOrderStatus(body.reference)).toBe('pending');
+
+  expect((await postWebhook(event)).status).toBe(200);
+  expect(await readOrderStatus(body.reference)).toBe('paid');
+  expect(await readStock(watch.id)).toBe(0);
+});
+
+test('a hold that runs out while the webhook waits for a lock counts as late', async () => {
+  const watch = await createProduct({ stock: 1 });
+  const slowBuyer = await postCheckout(checkoutBody([{ productId: watch.id, quantity: 1 }]));
+  const { reference } = slowBuyer.body;
+  await helpers.expireHold(reference, '0.4 seconds');
+
+  // Someone else has the product locked when the webhook arrives. By the time they let go, the
+  // hold has run out and they have taken the watch.
+  const rival = await helpers.lockProductAsRival(watch.id);
+  const webhook = postWebhook(paidEvent({ reference, amount: watch.priceKobo })).then((r) => r);
+  await helpers.sleep(800);
+  await rival.holdWatchAndCommit();
+  await webhook;
+
+  expect(await readOrderStatus(reference)).toBe('refund_due');
+  expect(await readOrderStatus(rival.reference)).toBe('pending');
 });

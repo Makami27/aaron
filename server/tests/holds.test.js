@@ -18,6 +18,7 @@ describe('stock holds', () => {
 
   beforeEach(async () => {
     await emptyDatabase();
+    await helpers.warmUpPool();
     watch = await createProduct({ stock: 1 });
     body = checkoutBody([{ productId: watch.id, quantity: 1 }]);
   });
@@ -38,10 +39,13 @@ describe('stock holds', () => {
   });
 
   test('a double click gives one order, not two', async () => {
+    await helpers.setStock(watch.id, 5);
     const responses = await Promise.all([postCheckout(body), postCheckout(body)]);
     const created = responses.filter(({ status }) => status === 201);
     const references = new Set(created.map((response) => response.body.reference));
     expect(references.size).toBe(1);
+    // The other click either gets the same page or is told to wait. It must never crash.
+    expect(responses.every(({ status }) => status === 201 || status === 409)).toBe(true);
   });
 
   test('sending the same checkout again returns the same payment page', async () => {
