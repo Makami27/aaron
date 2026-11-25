@@ -1,0 +1,180 @@
+/* Design tokens, fonts and the few rules every page shares. */
+@font-face {
+  font-family: 'Commissioner';
+  src: url('/fonts/commissioner-latin.woff2') format('woff2');
+  font-weight: 300 600;
+  font-display: swap;
+}
+/* The naira sign lives in its own 1 KB file. */
+@font-face {
+  font-family: 'Commissioner';
+  src: url('/fonts/commissioner-naira.woff2') format('woff2');
+  font-weight: 300 600;
+  font-display: swap;
+  unicode-range: U+20A6;
+}
+
+:root {
+  --lapis: #1d2f6f;
+  --chalk: #f4f6f9;
+  --ink: #10173a;
+  --slate: #566083;
+  --line: #d3d9e6;
+  --pyrite: #e2b866;
+  --warning: #96260f;
+
+  --gutter: clamp(1.25rem, 4vw, 4rem);
+  --section: clamp(4.5rem, 11vw, 9rem);
+  --header-height: 4.5rem;
+
+  --text-small: 0.875rem;
+  --text-lead: 1.25rem;
+  --text-title: clamp(1.75rem, 3vw, 2.5rem);
+  --text-display: clamp(2.75rem, 7.2vw, 7rem);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--chalk);
+  color: var(--ink);
+  font:
+    400 1rem/1.6 'Commissioner',
+    'Segoe UI',
+    sans-serif;
+  font-variation-settings: 'FLAR' 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Large type flares at the ends of its strokes, like letters cut in stone. Small type stays plain. */
+h1,
+h2,
+.display {
+  margin: 0;
+  font-weight: 300;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variation-settings: 'FLAR' 100;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: var(--text-title);
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.page {
+  padding: calc(var(--header-height) + 2.5rem) var(--gutter) var(--section);
+  min-height: 80vh;
+}
+
+.page-title {
+  font-size: clamp(2.5rem, 5vw, 4rem);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  padding: 0.75rem 1.75rem;
+  border: 1px solid transparent;
+  border-radius: 2rem;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--lapis);
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.on-dark .button,
+.button-light {
+  background: #fff;
+  color: var(--ink);
+}
+
+.on-dark .button:hover:not(:disabled),
+.button-light:hover:not(:disabled) {
+  background: var(--chalk);
+  color: var(--lapis);
+}
+
+.text-button {
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.notice {
+  padding: 1rem 1.25rem;
+  border-left: 3px solid currentColor;
+  background: #fff;
+}
+
+.notice-warning {
+  color: var(--warning);
+}
+
+.muted {
+  color: var(--slate);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

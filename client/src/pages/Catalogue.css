@@ -1,0 +1,100 @@
+.catalogue {
+  padding-top: calc(var(--header-height) + 2.5rem);
+}
+
+.catalogue > :not(.catalogue-grid) {
+  margin-inline: var(--gutter);
+}
+
+.catalogue-message {
+  padding: 3rem 0 var(--section);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 2.5rem;
+  padding: 2rem 0 1.75rem;
+}
+
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.filter legend {
+  float: left;
+  margin-right: 1rem;
+  padding: 0;
+  color: var(--slate);
+}
+
+.filter-choice span {
+  display: block;
+  padding: 0.35rem 0;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+
+.filter-choice input:checked + span {
+  border-color: var(--lapis);
+}
+
+.filter-choice input:focus-visible + span {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.filter-check,
+.filter-sort {
+  color: var(--slate);
+}
+
+.filter-check input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--lapis);
+}
+
+.filter-sort {
+  margin-left: auto;
+}
+
+.filter-sort select {
+  padding: 0.4rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+}
+
+/* A tray of stone: the colour fields touch, with no gaps or frames. */
+.catalogue-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+@media (max-width: 64rem) {
+  .catalogue-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .filter-sort {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 44rem) {
+  .catalogue-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .catalogue-grid .tile {
+    grid-template-columns: 1fr;
+    padding: 0.9rem;
+  }
+}

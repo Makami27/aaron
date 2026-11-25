@@ -18,4 +18,4 @@ RUN npm ci --omit=dev --workspace server
 COPY server server
 COPY --from=client /shop/client/dist client/dist
 USER node
-CMD ["sh", "-c", "npm run migrate && npm start"]
+CMD ["sh", "-c", "npm run migrate && npm run seed && npm start"]

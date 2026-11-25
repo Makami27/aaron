@@ -8,7 +8,6 @@
     "build": "vite build"
   },
   "dependencies": {
-    "@fontsource-variable/commissioner": "^5.3.0",
     "@react-three/fiber": "^9.8.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

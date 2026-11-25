@@ -1,0 +1,35 @@
+.header {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--header-height);
+  padding: 0 var(--gutter);
+}
+
+/* Pages that open on a dark colour mark their <main> with on-dark. */
+#root:has(> main.on-dark) .header {
+  color: #fff;
+}
+
+.header a {
+  text-decoration: none;
+}
+
+.header .header-brand {
+  font-size: 1.5rem;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+}
+
+.header-nav {
+  display: flex;
+  gap: clamp(1.25rem, 3vw, 2.5rem);
+}
+
+.header-nav a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.35em;
+}

@@ -1,0 +1,14 @@
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem 3rem;
+  padding: 2.5rem var(--gutter);
+  border-top: 1px solid var(--line);
+  color: var(--slate);
+  font-size: var(--text-small);
+}
+
+.footer p {
+  max-width: 60ch;
+}
