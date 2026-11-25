@@ -6,6 +6,19 @@ const PRODUCT_COLUMNS = `
   p.ground_color AS "groundColor", p.image_front AS "imageFront", p.image_side AS "imageSide",
   p.image_stone AS "imageStone", p.is_active AS "isActive"`;
 
+// Stock minus the units in orders that are being paid for right now.
+// clock_timestamp() is the real time. now() would be the time the transaction began, which is too
+// old if the transaction has been waiting for a lock.
+const AVAILABLE = `
+  GREATEST(0, p.stock - (
+    SELECT COALESCE(SUM(i.quantity), 0)
+      FROM order_items i
+      JOIN orders o ON o.id = i.order_id
+     WHERE i.product_id = p.id
+       AND o.status = 'pending'
+       AND o.hold_expires_at > clock_timestamp()
+  ))::int`;
+
 const SORT_ORDER = {
   collection: 'p.id',
   'price-low': 'p.price_kobo, p.id',
@@ -14,12 +27,12 @@ const SORT_ORDER = {
 
 export async function findProducts(db, { metal, size, inStock, sort }) {
   const { rows } = await db.query(
-    `SELECT ${PRODUCT_COLUMNS}, p.stock AS available
+    `SELECT ${PRODUCT_COLUMNS}, ${AVAILABLE} AS available
        FROM products p
       WHERE p.is_active
         AND ($1::text IS NULL OR p.case_metal = $1)
         AND ($2::int IS NULL OR p.case_size_mm = $2)
-        AND (NOT $3::boolean OR p.stock > 0)
+        AND (NOT $3::boolean OR ${AVAILABLE} > 0)
       ORDER BY ${SORT_ORDER[sort]}`,
     [metal ?? null, size ?? null, inStock],
   );
@@ -28,7 +41,7 @@ export async function findProducts(db, { metal, size, inStock, sort }) {
 
 export async function findProductBySlug(db, slug) {
   const { rows } = await db.query(
-    `SELECT ${PRODUCT_COLUMNS}, p.stock AS available
+    `SELECT ${PRODUCT_COLUMNS}, ${AVAILABLE} AS available
        FROM products p
       WHERE p.slug = $1 AND p.is_active`,
     [slug],
@@ -61,10 +74,18 @@ export async function insertProductIfMissing(db, product) {
 
 export async function findProductsByIds(db, productIds) {
   const { rows } = await db.query(
-    `SELECT ${PRODUCT_COLUMNS} FROM products p WHERE p.id = ANY($1) AND p.is_active`,
+    `SELECT ${PRODUCT_COLUMNS}, ${AVAILABLE} AS available FROM products p WHERE p.id = ANY($1)`,
     [productIds],
   );
   return rows;
+}
+
+// Always locks in id order. If two buyers had the same two watches in a different order, each could
+// otherwise hold one lock and wait forever for the other.
+export async function lockProducts(client, productIds) {
+  await client.query('SELECT id FROM products WHERE id = ANY($1) ORDER BY id FOR UPDATE', [
+    productIds,
+  ]);
 }
 
 export async function setStock(db, productId, stock) {

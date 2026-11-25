@@ -80,3 +80,14 @@ export function postWebhook(event, headers) {
 export async function setOrderStatus(reference, status) {
   await pool.query('UPDATE orders SET status = $2 WHERE reference = $1', [reference, status]);
 }
+
+export async function setStock(productId, stock) {
+  await pool.query('UPDATE products SET stock = $2 WHERE id = $1', [productId, stock]);
+}
+
+export async function expireHold(reference) {
+  await pool.query(
+    `UPDATE orders SET hold_expires_at = now() - interval '1 second' WHERE reference = $1`,
+    [reference],
+  );
+}

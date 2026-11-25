@@ -24,6 +24,7 @@ export const config = {
   port: Number(process.env.PORT ?? 3000),
   appUrl: required('APP_URL'),
   databaseUrl: required('DATABASE_URL'),
+  holdMinutes: Number(process.env.HOLD_MINUTES ?? 15),
   paystack: {
     secretKey: requiredSecret('PAYSTACK_SECRET_KEY'),
     baseUrl: process.env.PAYSTACK_BASE_URL || 'https://api.paystack.co',

@@ -8,13 +8,14 @@ export async function getOrderForBuyer(reference) {
   const order = await findOrderByReference(pool, reference);
   if (!order) throw notFound('That order');
   const items = await findOrderItems(pool, order.id);
-  const { status, totalKobo, city, createdAt, authorizationUrl } = order;
+  const { status, totalKobo, city, createdAt, holdExpiresAt, authorizationUrl } = order;
   return {
     reference,
     status,
     totalKobo,
     city,
     createdAt,
+    holdExpiresAt,
     items,
     authorizationUrl: status === 'pending' ? authorizationUrl : null,
   };
