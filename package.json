@@ -15,9 +15,11 @@
     "build": "npm run build -w client",
     "start": "npm start -w server",
     "test": "npm test -w server",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "capture": "node scripts/capture.mjs"
   },
   "devDependencies": {
+    "playwright": "1.65.1",
     "prettier": "^3.10.1"
   }
 }

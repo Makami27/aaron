@@ -1,0 +1,511 @@
+# AARON landing page: storyboard
+
+Status: **v2, approved with the edits in §0.2** (26 Nov 2026). Every number here is meant to be
+built exactly. If a capture shows a number is wrong, change it here first (with the reason), then
+in code.
+
+Primary frame: **360x640 CSS px at deviceScaleFactor 3 = 1080x1920 output** (9:16 portrait).
+All DOM sizes are CSS px at 360 wide. Desktop (1440x900) rules are in §9.
+
+---
+
+## 0. Where the decisions came from
+
+### 0.1 Interview (v1)
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | Which watch? | Extend `tools/assets/watch.js`. Stylised movement, max ~8 big readable parts: mainplate, 2 bridges, gold rotor, balance wheel, 3 gears, jewels as instanced dots, plus a sapphire caseback. Every part named. Rotor and balance wheel animate. Phone readability beats watchmaking accuracy. **Gate:** after adding the movement, run `capture.mjs` and show front, back and exploded views **before** exporting the new GLB. |
+| 2 | Strap in S4/S5? | Strap + buckle + stitches slide down and fade out as S4 starts; slide back in during S6. |
+| 3 | Length? | Page sized for a thumb: **38 screens**. Autoplay and recording only set speed. Default cut: 30 s full; clips: 10-15 s single sections. |
+| 4 | Palette | Chalk studio (S1-S4) → lapis-black with pyrite particles (S5) → chalk (S6). |
+| 5 | Hero headline | **LAPIS** above the watch, **LAZULI** below, as if the watch sits inside the word. |
+| 6 | Finale | Live price from `GET /api/products` (lapis-lazuli). If the API fails, hide the price; never show a stale number. CTA "Shop AARON" → `/watches`; small "Lapis lazuli" link → `/watches/lapis-lazuli`. |
+| 7 | Header/footer | Visitors: minimal transparent header from the start (wordmark left; "Shop" + bag icon right), below the top 8%. Full header + footer in S6. `?record`: no header, cursor or overlays except the storyboard text. |
+| 8 | Explode axis | Vertical, dial up, camera **42°** above the horizon. All labels on the **left**. |
+
+### 0.2 Edits for v2
+
+| # | Edit | Where |
+|---|---|---|
+| 1 | Design and capture at 360x640 CSS, dsf 3. Minimums: body 16 px, labels 14 px, section titles ≥ 32 px, CTA ≥ 56 px tall | §1.5, §1.6, all text tables |
+| 2 | `scripts/record.mjs`: frame-by-frame deterministic recording → PNG sequence → ffmpeg MP4, with section ranges | §13 |
+| 3 | `?record`: skip the loader, start on S1 with LAPIS/LAZULI animating in; CTA replaced by a big "aaron.store" line (real domain later) | §1.9, §8, §10 |
+| 4 | S2 video copy = title + short fact; full sentences for visitors only. Turning and text alternate, never at once | §4 |
+| 5 | S4 labels are names only, colour `#10173a`; every part still explodes | §6 |
+| 6 | S5: no spec line in `?record`; counter reads "28,800 vph · 4 Hz"; strong bloom only in S5, ≤ 0.25 elsewhere | §7, all bloom rows |
+| 7 | Loop: S6 ends exactly on S1 t = 0 (orientation, framing, LAPIS/LAZULI back in) | §8 |
+| 8 | Weights: display + counters 200, price + titles 300 | §1.6 |
+| 9 | `prefers-reduced-motion` path for visitors: still poses + fades | §11 |
+| — | Answers: "9.6 mm" is fine (fictional brand). Copy approved apart from the cuts above | §5 |
+
+---
+
+## 1. Global rules
+
+### 1.1 Units and axes
+- World units are **millimetres** (same as `watch.js`).
+- Watch local frame: dial faces **+Z**, 12 o'clock is **+Y**, crown at **+X**. Origin = centre of
+  the case (dial plane at z = 2.2).
+- Scene graph: `watchRoot` (position + orientation per section) → `head` (all head parts) and
+  `strap` (strap, stitches, buckle). The head turns about its own centre; the old hero's
+  strap-loop offset (`TURNING_AXIS_OFFSET`) is removed.
+- The **strap offset** (S4-S6) is a world-space translation, converted into `watchRoot` local space
+  each frame, so "y -140" always means straight down on screen.
+- **Part offsets** are translations in watch-local space, added to the assembled position. The
+  explode axis is local **+Z** (the stack axis).
+- **Orientation** = Euler degrees, order `XYZ` (three.js default: Z applied first, then Y, then X),
+  plus the world direction the dial faces. Between keyframes orientations use **quaternion slerp**.
+
+### 1.2 Camera
+- One `PerspectiveCamera`, **vertical fov 24°**, near 10, far 2000. FOV never animates. Roll 0.
+- Framing maths (portrait): visible height at distance d = `0.4251·d` mm; device px per mm =
+  `1920 / (0.4251·d)`; CSS px per mm = that ÷ 3. Visible width = 0.5625 × visible height.
+
+### 1.3 Scroll
+- Page = **38 screens** of scroll spacer (`38 × 100svh`), then (visitors) the shop band and footer
+  in normal flow (§8).
+- Global progress **p** = scroll / spacer scroll length (0-1). The canvas is fixed.
+- Lenis 1.3.29: `lerp 0.085`, `wheelMultiplier 0.9`, `touchMultiplier 1.4`, `syncTouch false`.
+  Wiring exactly as CLAUDE.md.
+- One ScrollTrigger on the spacer (`start 'top top'`, `end 'bottom bottom'`, `scrub: true`) drives
+  one master timeline of duration 1, labels `s1`…`s6`. Section keyframes use **local t** (0-1).
+
+| Section | Label | p start | p end | Screens |
+|---|---|---|---|---|
+| S1 Hero | `s1` | 0.000 | 0.100 | 3.8 |
+| S2 Pinned rotation + copy | `s2` | 0.100 | 0.320 | 8.4 |
+| S3 Side profile + vertical type | `s3` | 0.320 | 0.450 | 4.9 |
+| S4 Exploded view | `s4` | 0.450 | 0.660 | 8.0 |
+| S5 Movement (dark) | `s5` | 0.660 | 0.840 | 6.8 |
+| S6 Reassemble + price + loop | `s6` | 0.840 | 1.000 | 6.1 |
+
+### 1.4 Time-based motion (not scroll)
+Idle sway, the S1 text intro, rotor spin, balance swing, gear turn and particle drift read one scene
+clock: `window.__aaron.frozenTime` when set (capture, record), otherwise the R3F clock. So the same
+(p, time) always renders the same frame.
+
+### 1.5 Safe zones (360x640 CSS = 1080x1920)
+- **Top 0-8%** (0-51 px): TikTok tabs. Nothing that must be read.
+- **Right 85-100%** (306-360 px): TikTok buttons. Nothing important; decorative lines may cross.
+- **Bottom 80-100%** (512-640 px): caption area. Text may pass through it faded (< 0.4 opacity) but
+  never holds there.
+- Text positions are the element's **centre** as % of the viewport (x from left, y from top).
+
+### 1.6 Type
+- Family: Commissioner variable (OFL). Weights, everywhere:
+  **display + counters 200**, **price + titles 300**, body 400, labels/UI 500. Display uses
+  `FLAR 100`; body and labels `FLAR 0`.
+- Minimum sizes (CSS px): body 16, labels 14, section titles 32, CTA height 56.
+- Fonts to build (asset task in S1):
+  - DOM: re-cut `commissioner-latin.woff2` (and the naira file) to **wght 200-600**, FLAR 0-100.
+  - 3D: troika can't pick a variable instance, so a **static instance wght 200, FLAR 100**,
+    subset to capitals, digits and `·.,'-`, saved as `commissioner-display-200.woff2`.
+- **Display words around the watch are 3D text** (drei `<Text>`) so they can sit truly behind or in
+  front of parts and pass through the strap. Each also exists as visually hidden DOM text. Copy,
+  labels, counters, price and CTA are DOM.
+
+### 1.7 Rendering
+- WebGL2, `toneMapping ACESFilmic`, sRGB output. **dpr:** visitors `[1, 2]`; `?record` uses
+  `window.devicePixelRatio` exactly (3 in capture/record), so 1080x1920 output is rendered at full
+  resolution, not upscaled.
+- Antialiasing: composer `multisampling 4`.
+- Shadows: `shadows="percentage"` (PCF). Never `true`/`"soft"`: fiber maps those to
+  `PCFSoftShadowMap`, removed in three r186.
+- Environment: drei `<Environment resolution={512} frames={1}>` from `<Lightformer>`s copying the
+  `studio.js` softboxes (no HDR download). `scene.environmentRotation.y` animates per section.
+- Background: fullscreen shader quad in the scene (not CSS). Uniforms: `inner`, `outer` colours,
+  `centre` (screen %), `radius` (% of height), `crosshair` opacity.
+- Post: Bloom (mipmapBlur), Vignette, Noise (grain, opacity 0.03 always: dithers gradients against
+  TikTok banding). **Bloom intensity ≤ 0.25 everywhere except S5.**
+- Materials: crystal + caseback = `MeshPhysicalMaterial` `transmission 1`, `thickness 1.2`,
+  `ior 1.77`, `roughness 0.02`, `clearcoat 1`, `clearcoatRoughness 0.02`. Rotor = gold `#d9ac5e`,
+  metalness 1, roughness 0.22, radial (côtes) normal texture. Bridges/mainplate = steel `#cfd3d8`,
+  roughness 0.28 / 0.45. Jewels = `#b3122e`, transmission 0.6, roughness 0.05.
+
+### 1.8 Easing defaults
+Camera `power2.inOut`. Orientation slerp `power2.inOut`. Parts out `power3.inOut`. Parts landing
+`power3.out`; the crystal's last landing `back.out(1.4)`. Text in `power2.out`, out `power2.in`.
+Background/light `power1.inOut`.
+
+### 1.9 Modes
+| | Visitor | `?record` | Visitor + reduced motion |
+|---|---|---|---|
+| Loader | yes (§10) | **skipped**; S1 starts with LAPIS/LAZULI animating in | yes, no counter animation |
+| Header | minimal from start, full in S6 | none | as visitor |
+| Cursor | normal | hidden (`cursor: none`) | normal |
+| S2 copy | number + title + sentence | title + short fact | as visitor |
+| S5 spec line | yes | no | yes |
+| S6 action | price, link, "Shop AARON" button, then shop band after p = 1 | price + "aaron.store" line | as visitor |
+| Motion | scroll-scrubbed + clock | scroll-scrubbed + frozen clock per frame | still poses + fades (§11) |
+| dpr | [1, 2] | devicePixelRatio | [1, 2] |
+
+---
+
+## 2. Parts
+
+Names are the exact `Object3D.name` the scene animates.
+
+| Name | Contents | Assembled local z (centre) | New? |
+|---|---|---|---|
+| `crystal` | domed crystal | 4.5 | existing |
+| `bezel` | polished bezel + rehaut | 3.2 | existing (split from case group) |
+| `hands` | hour, minute, second, cap | 2.8 | existing |
+| `dial` | stone dial + markers | 2.2 | existing (markers merged in) |
+| `case` | brushed middle (open ring, no floor), lugs, crown | -1.2 | existing, floor removed |
+| `mainplate` | steel disc r 15.5, 1.4 thick, 6 screw dots | 0.6 | new |
+| `gears` | 3 wheels r 4.2 / 3.0 / 2.2, 0.5 thick, 12/10/8 spokes | -0.4 | new |
+| `bridges` | 2 bridges (barrel + train), 1.0 thick, + `balance` + `jewels` | -1.6 | new |
+| `balance` | balance wheel r 4.6, 4 arms, hairspring ring (child of `bridges`) | -1.8 | new |
+| `jewels` | `InstancedMesh`, 9 jewels r 0.7 (child of `bridges`) | -1.1 | new |
+| `rotor` | half-disc r 15, 0.8 thick, gold, pivot at centre | -3.2 | new |
+| `caseback` | sapphire window r 14 + steel ring r 18.5, 1.4 thick | -5.3 | new |
+| `strap` | strap, stitches, buckle (moves as one) | — | existing |
+
+Until the new GLB exists (gate in §0.1), S1-S3 use the current `aaron-lapis.glb` with the strap
+meshes split into `strap` and everything else into `head`.
+
+**Exploded offsets (S4 hold), local z, mm.** 12 mm steps → 12 × cos 42° × 3.26 CSS px/mm
+≈ 29 CSS px between neighbouring parts at d 462; a 14 px label line is 18 px tall.
+
+| Part | Offset z | Part | Offset z |
+|---|---|---|---|
+| `crystal` | +60 | `mainplate` | -14 |
+| `bezel` | +48 | `gears` | -26 |
+| `hands` | +36 | `bridges` (+ balance, jewels) | -38 |
+| `dial` | +24 | `rotor` | -50 |
+| `case` | 0 (anchor) | `caseback` | -62 |
+
+---
+
+## 3. S1 Hero (p 0.000-0.100)
+
+Watch in 3/4 view between LAPIS and LAZULI, swaying slowly. **This is also the loop frame (§8).**
+
+| Property | t = 0 | t = 1 (= S2 start) | Easing / notes |
+|---|---|---|---|
+| Camera position | (0, 0, 290) | (0, -2, 250) | power2.inOut, t 0.25-1.0 |
+| Camera target | (0, -6, 0) | (0, -6, 0) | watch centre at y 45% |
+| `watchRoot` position | (0, 0, 0) | (0, 0, 0) | |
+| Orientation (XYZ °) | (9, -24, 0): dial faces left-front, crown visible right | (12, -40, 0) | slerp power2.inOut, t 0.25-1.0 |
+| Idle sway | y += 14°·sin(2πτ/9 s), x += 2°·sin(2πτ/13 s); weight 1 | weight 0 | weight 1 for t ≤ 0.3, → 0 by t 0.8 (power1.inOut). τ = scene clock |
+| Part offsets | all 0 | all 0 | |
+| Strap | y 0, opacity 1 | same | |
+| Background | inner `#f4f6f9`, outer `#d3d9e6`, centre (50%, 45%), radius 75%, crosshair 0 | same | |
+| Env rotation y | 0° | 20° | linear |
+| envMapIntensity / exposure | 1.0 / 1.0 | 1.05 / 1.0 | |
+| Key light | dir (-35, 60, 90), 1.1, shadow 2048 | same | |
+| Bloom | 0.25, threshold 0.92, smoothing 0.05, radius 0.6 | same | glints only |
+| Vignette | offset 0.35, darkness 0.25 | same | |
+| Progress ring | r 30 mm, tube 0.15 mm, world z -12, `#d3d9e6`; arc `#1d2f6f` = p × 360° from 12 o'clock | same | decorative; out in S3 t 0-0.2, base ring back in S6 |
+
+At t = 0 (d 290, 5.19 CSS px/mm): strap loop 61 mm → 317 CSS px (y 20%-70%); case 40 mm → 208
+CSS px (x 21%-79%).
+
+**Text (S1)**
+
+| Element | Kind | Position | Size / colour | Behaviour |
+|---|---|---|---|---|
+| `LAPIS` | 3D, world z -70 (behind strap) | cap centre y 19%, x 50% at t = 0; then fixed in world (parallax) | cap height 8.44% of viewport height (54 CSS px; font size 18.4 mm), wght 200, `#1d2f6f` | in: opacity 0→1, y +13 CSS px→0, 0.9 s from scene clock 0 (after the loader; at once in `?record`). Out: t 0.55-0.9, power2.in |
+| `LAZULI` | 3D, world z +60 (in front of strap) | cap centre y 71%, x 50% | cap height 8.44% (font size 11.8 mm), wght 200, `#1d2f6f` | in: as LAPIS, 0.15 s later. Out: t 0.55-0.9 |
+| Line | DOM | y 78%, x 50% | 16 px / 1.45, wght 400, `#566083` | "Twelve stones. Twelve watches." In with LAZULI; out t 0.3-0.5. Spans y 76.2-79.8% |
+| Scroll cue | DOM, visitors only | left 7%, y 74% | 1 × 16 px line + "Scroll" 14 px wght 500 `#566083` | line scale-y loops 0→1 every 1.6 s; out t 0.05-0.2 |
+| Minimal header | DOM, visitors only | band y 8%-15.5% (51-99 px) | wordmark 16 px wght 500 tracking 0.24em left 20 px; "Shop" 16 px + 20 px bag icon right 20 px | static |
+
+Safe zones: LAPIS y 14.8-23.2%, LAZULI y 66.8-75.2%, line ≤ 79.8%. Nothing important past x 85%.
+
+---
+
+## 4. S2 Pinned rotation + copy (p 0.100-0.320)
+
+Three stops: Case, Bezel, Finishing. At each stop the watch **holds** (a 3° drift only) while its
+copy fades in and out; then the watch **turns** to the next stop with no copy on screen.
+
+| Phase | t | Watch | Copy |
+|---|---|---|---|
+| Turn to Case | 0.00-0.10 | moves | none |
+| Hold Case | 0.10-0.28 | drift | block 1 in 0.10-0.14, out 0.24-0.28 |
+| Turn to Bezel | 0.28-0.38 | moves | none |
+| Hold Bezel | 0.38-0.58 | drift | block 2 in 0.38-0.42, out 0.54-0.58 |
+| Turn to Finishing | 0.58-0.68 | moves | none |
+| Hold Finishing | 0.68-1.00 | drift | block 3 in 0.68-0.72, out 0.92-0.96 |
+
+| Property | t 0 | t 0.10 → 0.28 (Case) | t 0.38 → 0.58 (Bezel) | t 0.68 → 1.00 (Finishing) |
+|---|---|---|---|---|
+| Camera position | (0, -2, 250) | (0, 0, 230) | (0, 34, 180), elev. ≈ 14° | (0, -4, 200) → (0, -2, 230) |
+| Camera target | (0, -6, 0) | (0, -14, 0) | (0, -11, 0) | (0, -14, 0) → (0, -8, 0) |
+| Orientation (XYZ °) | (12, -40, 0) | (6, -62, 0) → (6, -65, 0): flank + crown | (-22, -18, 0) → (-22, -21, 0): dial tipped up, bezel in the highlight | (4, -78, 6) → (2, -84, 0): near side-on, brushed flank vs polished edge |
+| Part offsets | 0 | 0 | 0 | 0 |
+| Env rotation y | 20° | 50° → 60° | 90° → 100° | 125° → 140° |
+| envMapIntensity / exposure | 1.05 / 1.0 | 1.1 / 1.05 | 1.15 / 1.05 | 1.1 / 1.05 → 1.0 / 1.0 |
+| Bloom | 0.25 / thr 0.9 | 0.25 / 0.9 | 0.25 / thr 0.88 | 0.25 / 0.9 |
+| Background | as S1 | as S1 | crosshair 0.6 (`#d3d9e6`, 1 px, through x 50%, y 36%) | crosshair 0.6 → 0 by t 1 |
+
+Turns: camera power2.inOut, slerp power2.inOut. Drifts (inside holds): linear.
+
+Framing: Case (d 230, 4.40 CSS px/mm): head 48 mm spans y 11.5-60.5%, centre 36%. Bezel (d 185):
+head spans ≈ y 8.5-63.5%, case cropped left/right (macro). Finishing (d 200): head y 10-66%.
+
+**Copy blocks (S2)**: DOM, fixed band, left-aligned, box x 8%-78% (29-281 px).
+Motion: in = opacity 0→1 + y +8 px→0 (power2.out); out = opacity 1→0 + y 0→-8 px (power2.in).
+
+| Block | `?record` (title + fact) | Visitors: number / title / sentence |
+|---|---|---|
+| 1 | **Case** · 40 mm brushed steel | 01 / 03 · Case · 40 mm of brushed steel, with polished lugs that catch the light. |
+| 2 | **Bezel** · polished, stepped to the stone | 02 / 03 · Bezel · A thin polished ring, stepped down to the stone, so nothing sits between you and the dial. |
+| 3 | **Finishing** · brushed and polished | 03 / 03 · Finishing · Brushed sides, polished edges and crown. Two finishes you can feel with a thumbnail. |
+
+| Style | `?record` | Visitors |
+|---|---|---|
+| Number | — | 14 px wght 500 tabular `#566083` |
+| Title | 32 px / 1.1 wght 300 `#10173a` | same |
+| Fact / sentence | 16 px / 1.45 wght 400 `#10173a`, one line | 16 px / 1.45, max 3 lines |
+| Block position | centre y 74% (title + fact ≈ 63 px: y 69-79%) | top at y 66%; may run to y 84% (no TikTok UI for visitors) |
+
+Copy never shares the screen with a turn, and never overlaps the head (head bottom ≤ 66%; block
+top ≥ 66% for visitors, ≥ 69% in `?record`).
+
+---
+
+## 5. S3 Side profile + giant vertical type (p 0.320-0.450)
+
+The watch turns side-on with the crown pointing at the camera; the strap reads as a ring. A giant
+vertical **AARON** runs through the middle of the ring.
+
+| Property | t = 0 | t = 0.35 | t = 1.0 | Easing |
+|---|---|---|---|---|
+| Camera position | (0, -2, 230) | (0, 0, 310) | (0, 0, 290) | power2.inOut |
+| Camera target | (0, -8, 0) | (0, -4, 0) | (0, -4, 0) | |
+| `watchRoot` position | (0, 0, 0) | (-22, 0, 0): ring centred on x 0 | (-22, 0, 0) | power2.inOut |
+| Orientation (XYZ °) | (2, -84, 0) | (0, -90, 0): dial faces world -X, crown faces camera | (0, -96, 0) | slerp; t 0.35-1 linear drift |
+| Part offsets | 0 | 0 | 0 | |
+| Env rotation y | 140° | 160° | 175° | linear |
+| envMapIntensity / exposure | 1.0 / 1.0 | 1.0 / 1.0 | 0.95 / 0.98 | |
+| Bloom | 0.25 / thr 0.92 | 0.25 | 0.25 | |
+| Background | inner `#f4f6f9`, outer `#d3d9e6` | same | inner `#e9edf3`, outer `#c3cad8`, radius 70% | power1.inOut |
+
+Framing at t 0.35 (d 310, 4.86 CSS px/mm): ring 49 × 64 mm → x 17%-83%, y 23%-71% (centre 47%).
+The head is the vertical slab on the ring's left, x ≈ 14%-27%, crown towards the camera.
+
+**Text (S3)**
+
+| Element | Kind | Position | Size / colour | Behaviour |
+|---|---|---|---|---|
+| `AARON` vertical | 3D, rotated +90° about Z (reads bottom→top), world z 0 (inside the ring; the band hides letters where it crosses them) | x 50%; y 150% (t 0.05) → 47% (t 0.35), holds to t 0.75, → -50% (t 1.0) | string length 63% of height (y 15.5-78.5% when holding), cap height 21.8% of width; wght 200, `#1d2f6f` | in power2.out, out power2.in. x 39-61% |
+| Copy | DOM | left 8%, y 30% | title 32 px wght 300 "Slim profile"; fact 16 px wght 400 "9.6 mm, crystal to caseback" | in t 0.3-0.36, out t 0.74-0.8. Same text in both modes |
+
+---
+
+## 6. S4 Exploded view (p 0.450-0.660)
+
+Phase A, t 0-0.22: strap out, tip dial-up. Phase B, t 0.18-0.74: explode. Phase C, t 0.74-1.0: hold.
+
+| Property | t = 0 | t = 0.22 | t = 0.70 | t = 1.0 | Easing |
+|---|---|---|---|---|---|
+| Camera position | (0, 0, 290) | (0, 197, 223): elev. 42°, d 300 | (0, 292, 343): elev. 42°, d 462 | (66, 271, 313): azimuth +12°, d 430 | power2.inOut; t 0.7-1 linear |
+| Camera target | (0, -4, 0) | (0, -4, 0) | (0, -17, 0) | (0, -17, 0) | |
+| `watchRoot` position | (-22, 0, 0) | (0, 0, 0) | (0, 0, 0) | (0, 0, 0) | power2.inOut |
+| Orientation (XYZ °) | (0, -96, 0) | (-90, 0, 0): dial up, 12 o'clock away from camera | (-90, 0, 30) | (-90, 0, 42) | slerp; t 0.7-1 linear |
+| Strap | y 0, opacity 1 | world y -140, opacity 0 (t 0-0.18) | hidden | hidden | power2.in |
+| Part offsets | 0 | 0 | §2 exploded | same | stagger below |
+| Part twist (local Z) | 0 | 0 | 0 | 0 | in flight: odd parts +18°, even -18°, peak mid-flight, 0 on arrival |
+| Env rotation y | 175° | 185° | 200° | 210° | linear |
+| envMapIntensity / exposure | 0.95 / 0.98 | 0.95 / 1.0 | 0.9 / 1.0 | 0.9 / 1.0 | |
+| Key light | as S1 | dir (-20, 120, 60) | same | same | |
+| Bloom | 0.25 / thr 0.92 | 0.25 | 0.25 / thr 0.88 | 0.25 | |
+| Vignette darkness | 0.25 | 0.3 | 0.35 | 0.4 | |
+| Background | inner `#e9edf3`, outer `#c3cad8` | same | inner `#dfe4ec`, outer `#aeb6c6`, radius 65% | same | power1.inOut |
+
+**Explode stagger:** each part 0 → final offset over 0.32 of the section, power3.inOut. Starts (t):
+`crystal` 0.18, `caseback` 0.21, `bezel` 0.24, `rotor` 0.27, `hands` 0.30, `bridges` 0.33, `dial`
+0.36, `gears` 0.39, `mainplate` 0.42. `case` stays. All arrive by t 0.74.
+
+Hold framing (d 462, 3.26 CSS px/mm): stack ≈ 409 CSS px tall, y 12%-76%, centre 44%. Discs
+(40 mm) 130 CSS px wide, x 32%-68%; ellipse ratio sin 42° = 0.67.
+
+**Labels (S4), names only.** DOM, 14 px / 18 px, wght 500, `#10173a`, sentence case, tracking
+0.02em. Text right-aligned, right edge at x 27% (97 px), never left of x 4% (14 px). A 1 px
+`#10173a` leader at 40% opacity runs from x 28.5% to the part's projected left rim. Label y = the
+part's projected centre. Each fades in (opacity 0→1, x -6 px→0, 0.04 of section, power2.out) when
+its part reaches 90% of its offset; all out in S5 t 0-0.08.
+
+| Label | Points at |
+|---|---|
+| Crystal | `crystal` |
+| Hands | `hands` |
+| Dial · Lapis | `dial` |
+| Case | `case` |
+| Movement | `gears` (middle of mainplate, gears, bridges) |
+| Rotor | `rotor` |
+| Caseback | `caseback` |
+
+`bezel`, `mainplate` and `bridges` explode but carry no label. Neighbouring labelled parts are ≥ 24
+mm apart (≥ 58 CSS px), so lines never touch. Capture rule: no label above y 8%, below 80%, or right
+of x 85%.
+
+---
+
+## 7. S5 Movement, dark (p 0.660-0.840)
+
+| Property | t = 0 | t = 0.30 | t = 1.0 | Easing |
+|---|---|---|---|---|
+| Camera position | (66, 271, 313), d 430 | (0, 60, 177): elev. 20°, d 189 | (-97, 57, 139): azimuth -35°, d 180 | power2.inOut; t 0.3-1 linear |
+| Camera target | (0, -17, 0) | (0, -5, 0) | (0, -5, 0) | |
+| Orientation (XYZ °) | (-90, 0, 42) | (140, 0, 60): back faces up-and-toward camera, rotor on top | (105, 0, 120): flatter | slerp power2.inOut (short way, through dial-away) |
+| Offsets `crystal`/`bezel`/`hands`/`dial` | +60/+48/+36/+24 | +260 (exit top) | +260 | power2.in t 0-0.3; opacity 1→0 t 0.15-0.3 |
+| Offsets `case`/`caseback` | 0/-62 | -260 (exit bottom) | -260 | same |
+| Offsets `mainplate`/`gears`/`bridges`/`rotor` | -14/-26/-38/-50 | +1/-1/-3/-6 (movement re-centred on world origin) | same | power3.inOut t 0.05-0.35 |
+| Rotor | 0 | 2.2 rad/s (clock) + 2π × t (scroll) | same | |
+| Balance | still | ±150° at 1.5 Hz (readable, not real 4 Hz) | same | sine |
+| Gears | still | 0.5 / -1.2 / 2.6 rad/s | same | |
+| Background | inner `#dfe4ec`, outer `#aeb6c6` | inner `#0b1330`, outer `#020309`, centre (50%, 44%), radius 60% | same | power1.inOut t 0-0.25 |
+| Env rotation y | 210° | 240° | 270° | linear |
+| envMapIntensity / exposure | 0.9 / 1.0 | 0.35 / 0.9 | 0.35 / 0.9 | |
+| Key light | 1.1 | 0 | 0 | |
+| Rim lights | 0 | warm `#ffcf8a` 3.0 from (-80, 60, -90); cool `#7f9cff` 1.6 from (90, 20, -70) | same | |
+| Bloom (strong: S5 only) | 0.25 / thr 0.88 | 1.1, threshold 0.55, smoothing 0.2, radius 0.75 | same | |
+| Vignette darkness | 0.4 | 0.6 | 0.6 | |
+
+Framing at t 0.30 (d 189, 7.97 CSS px/mm): movement Ø 31 mm → 247 CSS px (69% of width), centre y 44%.
+
+**Particles:** `Points`, 9,000. 85% pyrite `#e2b866`, 15% `#8796c8`. Vortex about the world Y axis
+through the movement: radius 18-60 mm (densest near 25), y -90 to +90 mm. Size 0.5-1.5 CSS px
+(1.5-4.5 device px) with distance attenuation; additive; depthWrite off. Angle = base + 0.12 rad/s ×
+clock + 2.4 rad × t; rise 6 mm/s, wrapping. Opacity 0 → 1 over t 0.10-0.30.
+
+**Text (S5)**
+
+| Element | Kind | Position | Size / colour | Behaviour |
+|---|---|---|---|---|
+| Title | DOM | left 7%, y 15% (two lines) | "The heart" / "under the stone", 32 px / 1.1, wght 300, `#f4f6f9` | in t 0.25-0.35 (opacity, y +8 px→0), out t 0.92-1.0 |
+| Counter | DOM | left 7%, y 70% | number 64 px wght 200 tabular `#e2b866`; unit line "vph · 4 Hz" 16 px wght 400 `#8796c8` under it | number counts 0 → 28,800 linearly over t 0.3-0.9 (thousands comma), then holds "28,800". Unit line in with the number |
+| Spec line | DOM, **visitors only** | left 7%, y 77% | 16 px `#8796c8` | "Seen through the sapphire caseback." in t 0.4, out t 0.95 |
+
+---
+
+## 8. S6 Reassemble, price, loop (p 0.840-1.000)
+
+Light returns, parts click home bottom-up, price and action hold, then the camera and watch return
+**exactly** to S1 t = 0 and LAPIS/LAZULI fade back in: **frame p = 1.0 equals frame p = 0.0**, so a
+recording loops.
+
+| Property | t = 0 | t = 0.20 | t = 0.45 | t = 0.78 | t = 0.95 → 1.0 | Easing |
+|---|---|---|---|---|---|---|
+| Camera position | (-97, 57, 139) | (0, 30, 240) | (0, 0, 300) | (0, 0, 300) | (0, 0, 290) | power2.inOut |
+| Camera target | (0, -5, 0) | (0, -10, 0) | (0, -18, 0): watch centre y 36% | (0, -18, 0) | (0, -6, 0) | |
+| Orientation (XYZ °) | (105, 0, 120) | (-60, 0, 30) | (8, -18, 0) | (8, -22, 0) (drift) | (9, -24, 0) | slerp power2.inOut |
+| Idle sway weight | 0 | 0 | 0.5 | 0.5 | 1 | power1.inOut |
+| Offsets | top parts +260, case/caseback -260, movement +1/-1/-3/-6 | in flight | 0 | 0 | 0 | landing order below |
+| Strap | y -140, opacity 0 | same | y 0, opacity 1 (t 0.30-0.45) | same | same | power2.out |
+| Background | inner `#0b1330`, outer `#020309` | chalk: inner `#f4f6f9`, outer `#d3d9e6`, radius 75%, centre (50%, 36%) | same | same | centre (50%, 45%) = S1 | power1.inOut |
+| Particles | 1 | 0 (t 0-0.15) | 0 | 0 | 0 | |
+| Progress ring | hidden | hidden | hidden | hidden | base ring in t 0.80-0.95, arc opacity 0 (= S1 at p 0) | |
+| Env rotation y | 270° | 300° | 330° | 350° | 360° (= 0°) | linear |
+| envMapIntensity / exposure | 0.35 / 0.9 | 1.0 / 1.0 | 1.05 / 1.0 | 1.05 / 1.0 | 1.0 / 1.0 | |
+| Key / rim lights | 0 / on | 1.1 / 0 | same | same | same | |
+| Bloom | S5 values | 0.25 / thr 0.92 | 0.25 | 0.25 | 0.25 / 0.92 | power1.inOut t 0-0.2 |
+| Vignette darkness | 0.6 | 0.3 | 0.25 | 0.25 | 0.25 | |
+
+**Landing order** (each 0.12 of the section, power3.out; `crystal` back.out(1.4)): `caseback` 0.08,
+`rotor` 0.10, `bridges` 0.12, `gears` 0.14, `mainplate` 0.16, `case` 0.18, `dial` 0.22, `hands`
+0.25, `bezel` 0.28, `crystal` 0.31 (lands t 0.43).
+
+Hold framing (t 0.45-0.78, d 300, 5.02 CSS px/mm): watch with strap 61 mm → 306 CSS px, y 12%-60%.
+
+**Text (S6)**
+
+| Element | Mode | Position | Size / colour | Behaviour |
+|---|---|---|---|---|
+| Price | both | x 50%, y 64% | 40 px wght 300 tabular `#10173a` | live `priceKobo` for `lapis-lazuli` ("₦485,000" in the seed); hidden if the API fails. In t 0.45-0.52, out t 0.74-0.80 |
+| Product line | visitors: link → `/watches/lapis-lazuli`; record: plain text | x 50%, y 69% | 16 px wght 400 `#566083` | "Lapis lazuli · 40 mm steel". In t 0.47-0.54, out t 0.74-0.80 |
+| CTA button | visitors | x 50%, y 75% (70.6-79.4%) | 56 px tall, 200 px wide, radius 28 px, bg `#10173a`, label 16 px wght 500 white; hover bg `#1d2f6f` | "Shop AARON" → `/watches`. In t 0.49-0.56 (opacity, scale 0.96→1), out t 0.74-0.80; pointer-events only while opacity > 0.5 |
+| URL line | `?record` | x 50%, y 75% | 36 px wght 300 `#1d2f6f` (x ≈ 20-80%) | "aaron.store" (placeholder; real domain later). In/out as the CTA |
+| Full header | visitors | top | existing Header | in t 0.50-0.58, stays |
+| `LAPIS`, `LAZULI` | both | as S1 t = 0 (same world positions) | as S1 | opacity 0→1 over t 0.84-0.95 and 0.86-0.97 (power2.out) |
+| Line | both | as S1 | as S1 | in t 0.90-0.98 |
+| Shop band | visitors, normal flow after the spacer (scrolls in with the footer) | — | price 32 px wght 300 + "Shop AARON" button (as CTA) on chalk, 50vh tall | always clickable; exists because the CTA leaves the screen for the loop |
+
+---
+
+## 9. Desktop (1440x900, dsf 1)
+
+- Same camera keyframes: vertical fov fixed at 24°, so every object keeps its share of the height.
+- 3D display text scales with the scene.
+- DOM text: CSS sizes × 1.25. S2 copy, S4 labels and S5 title/counter move to a left column
+  x 8%-34%, same y rules. S6 price/CTA stay centred.
+- No safe-zone rules; the full header shows from the start.
+
+---
+
+## 10. Loader (visitors only, max 3 s)
+
+Chalk `#f4f6f9`; wordmark "AARON" centred, 24 px wght 500 tracking 0.3em; counter 0-100 at left 7%,
+y 70%, 64 px wght 200 tabular `#1d2f6f`. Counter = real progress of GLB + fonts +
+`renderer.compileAsync` (shader precompile) + one rendered frame; never faster than 1.2 s for
+0→100, never longer than 3.0 s. Exit: counter fades 0.3 s, wordmark scales 1 → 0.92 and fades 0.5 s,
+then the scene clock starts at 0 (S1 text intro).
+
+`?record`: no loader. The page waits (blank chalk) until assets are ready and shaders are compiled,
+then the scene clock starts at 0.
+
+---
+
+## 11. Reduced motion (visitors with `prefers-reduced-motion: reduce`)
+
+- No Lenis smoothing; native scroll. No idle sway, rotor/balance/gear motion or particle drift
+  (particles shown still in S5).
+- The scene shows **one still pose per stop**, chosen by scroll: the master timeline jumps to the
+  stop's p. Changing stop = 0.35 s fade of a full-screen overlay (in the current background colour)
+  to 1 and back, with the timeline jumping at the midpoint. Text for that stop fades in 0.25 s.
+- Stops (p): S1 0.000 · S2 Case 0.141 · S2 Bezel 0.205 · S2 Finishing 0.290 · S3 0.400 ·
+  S4 0.640 · S5 0.800 · S6 0.935. A stop is active while p is nearer to it than to its neighbours.
+- At the S6 stop the CTA stays visible (no loop return).
+
+---
+
+## 12. Capture checklist (`scripts/capture.mjs`, 360x640 @3x and 1440x900)
+
+Steps p 0, 0.1 … 1.0 plus two extra holds: **0.64** (S4 full explode) and **0.935** (S6 price).
+
+| p | Section, t | Expected still |
+|---|---|---|
+| 0.0 | S1 t 0 | 3/4 watch centred; LAPIS behind top of strap, LAZULI in front of bottom; line at 78% |
+| 0.1 | S1 end / S2 t 0 | watch (12, -40, 0), d 250; hero words gone; no copy |
+| 0.2 | S2 t 0.455 | Bezel hold, block 2 fully shown |
+| 0.3 | S2 t 0.909 | Finishing hold, block 3 fully shown |
+| 0.4 | S3 t 0.615 | side profile, ring centred, vertical AARON holding, "Slim profile" copy |
+| 0.5 | S4 t 0.238 | strap gone, dial up, crystal starting to lift |
+| 0.6 | S4 t 0.714 | almost fully exploded, labels arriving |
+| 0.64 | S4 t 0.905 | full explode, 7 labels, all inside safe zones |
+| 0.7 | S5 t 0.222 | dark coming in, movement flipping, outer parts leaving |
+| 0.8 | S5 t 0.778 | dark, rotor over bridges, vortex, counter ≈ 22,900 |
+| 0.9 | S6 t 0.375 | light back, dial/hands landing |
+| 0.935 | S6 t 0.594 | assembled, price + CTA (or aaron.store) |
+| 1.0 | S6 t 1 | **identical to p 0.0** (loop) |
+
+Each frame's JSON (camera, part offsets, `renderer.info`) is compared with these tables.
+
+---
+
+## 13. Recording (`scripts/record.mjs`)
+
+- Loads `?record` at **360x640, dsf 3** (1080x1920 frames).
+- Deterministic: for frame i of N = seconds × fps (default 30 s × 60 = **1800 frames**):
+  `freezeTime(i / fps)`, `setProgress(from + (to - from) × ramp(i / (N - 1)))`, wait for the
+  frame, screenshot PNG. `ramp` = the same 10% ease-in/ease-out as `autoplay`. No real-time
+  playback, so the machine's speed can't drop frames.
+- `--from`/`--to` pick sections (1-based) for short clips, e.g. `--seconds 12 --from 4 --to 4`.
+- Output: `recordings/<name>/frames/00000.png …`, then ffmpeg:
+  `-framerate 60 -i frames/%05d.png -c:v libx264 -preset slow -crf 14 -pix_fmt yuv420p
+  -movflags +faststart <name>.mp4`. If ffmpeg is missing, the frames are kept and the command is
+  printed.
+
+---
+
+## 14. Open items
+
+1. Edit 5 says "6 labels" but lists 7 names. **v2 uses all 7** (Crystal, Hands, Dial · Lapis, Case,
+   Movement, Rotor, Caseback). Say if one should go.
+2. "aaron.store" is a placeholder until you have the real domain.
+3. Visitors lose the S6 CTA during the loop return, so v2 adds an in-flow shop band after the
+   spacer (§8). Say if you'd rather the visitor version skip the loop and keep the CTA.

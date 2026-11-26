@@ -3,6 +3,7 @@ import { Suspense, useEffect, useRef } from 'react';
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { AaronProbe } from '../dev/AaronProbe.jsx';
 import {
   CAMERA,
   START_ANGLE,
@@ -76,6 +77,7 @@ export default function WatchCanvas({ isPaused, isOnScreen, onReady }) {
       }}
       aria-hidden="true"
     >
+      {import.meta.env.DEV && <AaronProbe />}
       <Suspense fallback={null}>
         <Studio />
         <Watch isPaused={isPaused} onReady={onReady} />

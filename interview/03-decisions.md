@@ -162,6 +162,24 @@ Trade-off: it only copies what we use, so a first run with a real test key is st
 Say it in an interview: "It also has a button that sends the webhook three times at once."
 Where in code: `server/dev/fake-paystack.js`
 
+## Exact version pins for the 3D landing page
+Problem: the landing page rebuild leans on six fast-moving libraries (three, fiber, drei, postprocessing, gsap, lenis), and three.js breaks APIs every month.
+Options: A) caret ranges; B) exact pins in package.json.
+Chose: B
+Why: `postprocessing` 6.39.6 only accepts three below 0.188, and three r186 already removed `PCFSoftShadowMap`. A silent minor bump could break the build or the shadows between two recordings.
+Trade-off: upgrades are manual. Each one is a deliberate commit, checked with the capture script.
+Say it in an interview: "The visuals are tuned frame by frame against captures, so I pin exact versions. An upgrade is a change I make on purpose and re-capture, not something npm does to me."
+Where in code: `client/package.json`
+
+## Dev-only hooks so the page can be checked by a script
+Problem: a scroll-driven 3D page can't be reviewed from code alone, and "looks done" isn't evidence.
+Options: A) record videos by hand; B) a test-only build; C) a dev-only `window.__aaron` (setProgress, dump, autoplay) plus a Playwright script that captures every 0.1 of scroll.
+Chose: C
+Why: any scroll position can be reproduced exactly, and each PNG comes with numbers (camera, part offsets, draw calls) to compare against the storyboard. `import.meta.env.DEV` keeps it out of the production bundle (checked by grepping `dist/`).
+Trade-off: captures need the dev server, and headless frame timings don't count as real fps evidence.
+Say it in an interview: "I gave the page eyes: one call puts it at any scroll position and dumps the camera and scene state, so a regression shows up as a number, not a feeling."
+Where in code: `client/src/dev/aaron.js`, `client/src/dev/AaronProbe.jsx`, `scripts/capture.mjs`
+
 ## Every dependency, and why
 - `express`: routing. Version 5 passes async errors to the error handler.
 - `pg`: PostgreSQL driver.
@@ -172,6 +190,9 @@ Where in code: `server/dev/fake-paystack.js`
 - `vitest`, `supertest`: tests and HTTP calls in tests.
 - `react`, `react-dom`, `react-router-dom`: the client.
 - `three`, `@react-three/fiber`: the 3D hero, in its own file that loads late.
+- `@react-three/drei`, `@react-three/postprocessing` (+ `postprocessing`): helpers and bloom/grain for the landing page rebuild. Pinned exactly.
+- `gsap` (ScrollTrigger), `lenis`: the scroll timeline and smooth scrolling for the landing page. Pinned exactly.
 - `vite`, `@vitejs/plugin-react`: build and dev server.
 - `prettier`: one formatter.
+- `playwright` (root, dev only): `scripts/capture.mjs`. Drives the installed Chrome, so no browser download.
 - In `tools/` only, never shipped: `puppeteer-core`, `sharp`, `@gltf-transform/*`, `meshoptimizer`, `@fontsource-variable/commissioner`.
