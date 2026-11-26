@@ -25,7 +25,13 @@
 - **One admin password.** No accounts, no record of who did what.
 - **No email.** A buyer who loses the order link can't find the order.
 - **The client says "15 minutes"** in its text. If `HOLD_MINUTES` changes, change the text too.
-- **The hero markup exists twice** (`client/index.html` and `client/src/hero/Hero.jsx`) and must be kept in step.
+- **The landing boot screen exists three times** (`client/index.html`, `LandingBoot` in `client/src/App.jsx`,
+  `client/src/landing/Loader.jsx`) and must be kept in step.
+- **Frame rate was measured only in headless Chrome on the build laptop** (Intel HD 520): live visitors hit
+  59-60 fps for S1 after the quality profiles (26 Nov 2026). Not yet checked in Chrome DevTools on a visible window,
+  on a phone, or with S2-S6 built.
+- **No ffmpeg on the build machine**, so `scripts/record.mjs` stops at the PNG frames and prints the command.
+- **`tools/measure-hero.mjs` measures the old poster hero** (its performance marks no longer exist).
 - **No image upload.** The admin types a path or an address.
 - **Product pictures are renders**, not photographs, and all products share one model.
 - **No browser tests in the repository.** The full flow was driven once in real Chrome by a throwaway script.

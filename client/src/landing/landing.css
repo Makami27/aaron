@@ -1,0 +1,209 @@
+/* Landing page. Sizes are CSS px for the 360x640 portrait frame (STORYBOARD.md §1.5, §3);
+   desktop multiplies them by 1.25 (§9). Positions are element centres as % of the viewport. */
+
+.landing {
+  --landing-scale: 1;
+  position: relative;
+  background: var(--chalk);
+}
+
+.landing-stage,
+.landing-fade,
+.landing-overlay,
+.landing-blank {
+  position: fixed;
+  inset: 0;
+}
+
+.landing-stage {
+  z-index: 0;
+}
+
+.landing-canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.landing-poster {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  width: min(70vw, 60svh);
+  transform: translate(-50%, -50%);
+}
+
+.landing-fade {
+  z-index: 1;
+  background: var(--chalk);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.landing-overlay {
+  z-index: 2;
+  pointer-events: none;
+}
+
+.landing-spacer {
+  position: relative;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* S1: "Twelve stones. Twelve watches." at y 78%. */
+.landing-line {
+  position: absolute;
+  top: 78%;
+  left: 50%;
+  margin: 0;
+  color: var(--slate);
+  font-size: calc(16px * var(--landing-scale));
+  line-height: 1.45;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+}
+
+/* S1: scroll cue, bottom centre (y 90%). Visitors only, so the TikTok bottom zone does not apply. */
+.landing-cue {
+  position: absolute;
+  top: 90%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--slate);
+  font-size: calc(14px * var(--landing-scale));
+  font-weight: 500;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+}
+
+.landing-cue-line {
+  width: 1px;
+  height: calc(16px * var(--landing-scale));
+  background: currentColor;
+  transform-origin: top;
+  animation: landing-cue 1.6s ease-in-out infinite;
+}
+
+@keyframes landing-cue {
+  0% {
+    transform: scaleY(0);
+  }
+  60%,
+  100% {
+    transform: scaleY(1);
+    opacity: 0;
+  }
+}
+
+/* Minimal header: a 48 px band starting below TikTok's top 8%. */
+.mini-header {
+  position: fixed;
+  top: 8svh;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: calc(48px * var(--landing-scale));
+  padding: 0 calc(20px * var(--landing-scale));
+  color: var(--ink);
+  font-size: calc(16px * var(--landing-scale));
+}
+
+.mini-header a {
+  text-decoration: none;
+}
+
+.mini-header-brand {
+  font-weight: 500;
+  letter-spacing: 0.24em;
+}
+
+.mini-header-nav {
+  display: flex;
+  align-items: center;
+  gap: calc(16px * var(--landing-scale));
+}
+
+.mini-header-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mini-header-count {
+  font-size: calc(14px * var(--landing-scale));
+  font-variant-numeric: tabular-nums;
+}
+
+/* Loader (§10). */
+.loader,
+.landing-blank {
+  z-index: 10;
+  background: var(--chalk);
+}
+
+.loader {
+  position: fixed;
+  inset: 0;
+  transition: opacity 0.5s ease 0.2s;
+}
+
+.loader-wordmark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  color: var(--ink);
+  font-size: calc(24px * var(--landing-scale));
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  transform: translate(-50%, -50%);
+  transition:
+    transform 0.5s ease,
+    opacity 0.5s ease;
+}
+
+.loader-counter {
+  position: absolute;
+  top: 70%;
+  left: 7%;
+  color: var(--lapis);
+  font-size: calc(64px * var(--landing-scale));
+  font-weight: 200;
+  font-variant-numeric: tabular-nums;
+  font-variation-settings: 'FLAR' 100;
+  line-height: 1;
+  transform: translateY(-50%);
+  transition: opacity 0.3s ease;
+}
+
+.loader-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loader-leaving .loader-counter {
+  opacity: 0;
+}
+
+.loader-leaving .loader-wordmark {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.92);
+}
+
+/* ?record: no cursor anywhere (§1.9). */
+.is-recording,
+.is-recording * {
+  cursor: none !important;
+}
+
+@media (min-aspect-ratio: 1/1) {
+  .landing {
+    --landing-scale: 1.25;
+  }
+}

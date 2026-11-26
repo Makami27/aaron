@@ -1,0 +1,67 @@
+// Everything that moves, as plain mutable objects. The GSAP timeline writes here; the scene reads
+// it every frame in useFrame and the overlay reads it on the GSAP ticker. Nothing here goes through
+// React state, so scrolling never re-renders React.
+import * as THREE from 'three';
+import { S1 } from './storyboard.js';
+
+const DEG = Math.PI / 180;
+
+export function quaternionFromDegrees([x, y, z]) {
+  return new THREE.Quaternion().setFromEuler(new THREE.Euler(x * DEG, y * DEG, z * DEG, 'XYZ'));
+}
+
+export function createRig() {
+  return {
+    progress: 0,
+    startedAt: null, // performance.now() seconds when the scene clock started
+    stop: null, // reduced motion: the still pose currently shown
+    camera: {
+      position: new THREE.Vector3(...S1.start.cameraPosition),
+      target: new THREE.Vector3(...S1.start.cameraTarget),
+    },
+    watch: {
+      position: new THREE.Vector3(...S1.watchPosition),
+      quaternion: quaternionFromDegrees(S1.start.orientation),
+      idleWeight: 1,
+    },
+    strap: { offset: new THREE.Vector3(), opacity: 1 },
+    light: {
+      envRotationY: S1.start.envRotationY,
+      envIntensity: S1.start.envIntensity,
+      exposure: S1.start.exposure,
+      key: S1.keyLight.intensity,
+    },
+    background: {
+      inner: new THREE.Color(S1.background.inner),
+      outer: new THREE.Color(S1.background.outer),
+      centre: new THREE.Vector2(...S1.background.centre),
+      radius: S1.background.radius,
+      crosshair: 0,
+    },
+    post: {
+      bloom: S1.bloom.intensity,
+      threshold: S1.bloom.threshold,
+      smoothing: S1.bloom.smoothing,
+      vignette: S1.vignette.darkness,
+    },
+    ring: { opacity: 1, arcOpacity: 1 },
+    // Scroll-driven visibility (1 = shown). The S1 intro (time-driven) multiplies on top.
+    text: { words: 1, line: 1, cue: 1 },
+  };
+}
+
+const easeOutQuad = (x) => 1 - (1 - x) ** 2; // GSAP power2.out
+
+// The S1 word intro (§3): 0 → 1 over S1.wordIntro.seconds, `delay` seconds after the clock starts.
+export function introAmount(seconds, delay) {
+  const share = (seconds - delay) / S1.wordIntro.seconds;
+  return easeOutQuad(Math.min(1, Math.max(0, share)));
+}
+
+// The scene clock (§1.4): frozen by the capture/record scripts, otherwise seconds since the
+// landing started (loader gone, or assets ready in ?record). 0 until then.
+export function sceneSeconds(startedAt) {
+  const frozen = window.__aaron?.frozenTime;
+  if (frozen !== null && frozen !== undefined) return frozen;
+  return startedAt === null ? 0 : Math.max(0, performance.now() / 1000 - startedAt);
+}

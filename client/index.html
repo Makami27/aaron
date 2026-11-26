@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#1d2f6f" />
+    <meta name="theme-color" content="#f4f6f9" />
     <meta
       name="description"
       content="AARON makes twelve watches. Each dial is cut from a single piece of stone."
@@ -17,69 +17,61 @@
       type="font/woff2"
       crossorigin
     />
-    <script>
-      // Only the landing page needs the poster, so only it asks for the poster early.
-      if (location.pathname === '/') {
-        const poster = document.createElement('link');
-        poster.rel = 'preload';
-        poster.as = 'image';
-        poster.type = 'image/avif';
-        poster.fetchPriority = 'high';
-        // Must match POSTER_SIZES in src/hero/Hero.jsx.
-        poster.imageSizes = '(max-width: 52rem) min(62svh, 112vw), min(92svh, 56vw)';
-        poster.imageSrcset =
-          '/images/hero-poster-640.avif 640w, /images/hero-poster-1200.avif 1200w';
-        document.head.append(poster);
+    <!--
+      The landing page's first frame, before any JavaScript arrives: the same chalk screen,
+      wordmark and "0" as src/landing/Loader.jsx (STORYBOARD.md §10). ?record shows chalk only.
+      Keep in step with LandingBoot in src/App.jsx and landing.css.
+    -->
+    <style>
+      .boot {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        background: #f4f6f9;
+        --boot-scale: 1;
       }
-    </script>
+      .boot-wordmark {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        color: #10173a;
+        font:
+          500 calc(24px * var(--boot-scale)) Commissioner,
+          'Segoe UI',
+          sans-serif;
+        letter-spacing: 0.3em;
+      }
+      .boot-counter {
+        position: absolute;
+        top: 70%;
+        left: 7%;
+        transform: translateY(-50%);
+        color: #1d2f6f;
+        font:
+          200 calc(64px * var(--boot-scale)) / 1 Commissioner,
+          'Segoe UI',
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      @media (min-aspect-ratio: 1/1) {
+        .boot {
+          --boot-scale: 1.25;
+        }
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
-
-    <!--
-      A still copy of the first screen of src/hero/Hero.jsx. It paints before React has downloaded,
-      and React then replaces it with the real one. It is a template so other pages don't fetch the
-      poster. Keep the two in step.
-    -->
-    <template id="landing-shell">
-      <header class="header">
-        <a href="/" class="header-brand display">AARON</a>
-        <nav class="header-nav"><a href="/watches">Watches</a> <a href="/bag">Bag</a></nav>
-      </header>
-      <main class="on-dark">
-        <section class="hero">
-          <h1 class="hero-title"><span>Twelve stones,</span> <span>twelve watches.</span></h1>
-          <div class="hero-watch">
-            <picture>
-              <source
-                type="image/avif"
-                srcset="/images/hero-poster-640.avif 640w, /images/hero-poster-1200.avif 1200w"
-                sizes="(max-width: 52rem) min(62svh, 112vw), min(92svh, 56vw)"
-              />
-              <img
-                class="hero-poster"
-                src="/images/hero-poster-640.webp"
-                alt="AARON watch with a lapis lazuli dial, steel case and navy strap"
-                width="1200"
-                height="1200"
-                onload="performance.mark('hero-poster-ready')"
-              />
-            </picture>
-          </div>
-          <p class="hero-text">
-            Every AARON dial is cut from one piece of natural stone, so the watch on your wrist has
-            no twin.
-          </p>
-          <div class="hero-action">
-            <a href="/watches" class="button button-light">See the twelve</a>
-          </div>
-        </section>
-      </main>
-    </template>
     <script>
       if (location.pathname === '/') {
-        const shell = document.getElementById('landing-shell').content.cloneNode(true);
-        document.getElementById('root').append(shell);
+        const boot = document.createElement('div');
+        boot.className = 'boot';
+        if (!new URLSearchParams(location.search).has('record')) {
+          boot.innerHTML =
+            '<span class="boot-wordmark">AARON</span><span class="boot-counter">0</span>';
+        }
+        document.getElementById('root').append(boot);
       }
     </script>
     <script type="module" src="/src/main.jsx"></script>

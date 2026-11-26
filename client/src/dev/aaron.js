@@ -13,6 +13,8 @@
 //   __aaron.whenReady(timeoutMs)               resolves true once the canvas has drawn 2 frames
 //   __aaron.freezeTime(seconds | null)         the scene clock reads __aaron.frozenTime when set
 
+import * as THREE from 'three';
+
 const FPS_WINDOW = 60;
 const AUTOPLAY_RAMP = 0.1; // share of an autoplay spent speeding up, and again slowing down
 const SLOW_FRAME_MS = 20;
@@ -81,6 +83,40 @@ function sectionAt(progress) {
   return { ...section, t: round(span > 0 ? clamp01((progress - section.start) / span) : 0) };
 }
 
+const box = new THREE.Box3();
+const corner = new THREE.Vector3();
+
+// Where an object lands on screen, as % of the viewport (x from the left, y from the top),
+// so safe-zone and framing checks are numbers, not eyeballing.
+function screenBox(object) {
+  const { camera } = registry;
+  if (!camera || !object.visible) return null;
+  // troika text draws instanced glyph quads, so its geometry bounds say nothing; use the ink box.
+  const inkBounds = object.textRenderInfo?.visibleBounds;
+  if (inkBounds) {
+    const [minX, minY, maxX, maxY] = inkBounds;
+    box.set(new THREE.Vector3(minX, minY, 0), new THREE.Vector3(maxX, maxY, 0));
+    box.applyMatrix4(object.matrixWorld);
+  } else {
+    box.setFromObject(object, true);
+  }
+  if (box.isEmpty()) return null;
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < 8; i++) {
+    corner
+      .set(
+        i & 1 ? box.max.x : box.min.x,
+        i & 2 ? box.max.y : box.min.y,
+        i & 4 ? box.max.z : box.min.z,
+      )
+      .project(camera);
+    const x = ((corner.x + 1) / 2) * 100;
+    const y = ((1 - corner.y) / 2) * 100;
+    [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)];
+  }
+  return { x0: round(x0), x1: round(x1), y0: round(y0), y1: round(y1) };
+}
+
 function describeObject(object) {
   const material = Array.isArray(object.material) ? object.material[0] : object.material;
   const world = object.getWorldPosition(object.position.clone());
@@ -90,7 +126,10 @@ function describeObject(object) {
     rotationDeg: [object.rotation.x, object.rotation.y, object.rotation.z].map(toDegrees),
     scale: roundAll(object.scale.toArray()),
     visible: object.visible,
+    screen: screenBox(object),
     opacity: material ? round(material.opacity) : null,
+    ...(object.fillOpacity !== undefined && { fillOpacity: round(object.fillOpacity) }),
+    ...(object.fontSize !== undefined && { fontSize: round(object.fontSize) }),
   };
 }
 
@@ -173,6 +212,7 @@ function dump() {
       dpr: window.devicePixelRatio,
     },
     section: sectionAt(progress),
+    quality: registry.quality ?? null,
     time: round(now()),
     frozenTime: api.frozenTime,
     frames: frameStats(frameTimes),
@@ -239,7 +279,11 @@ function stop() {
 async function whenReady(timeoutMs = 15_000) {
   const startedAt = performance.now();
   while (performance.now() - startedAt < timeoutMs) {
-    if ((registry.renderer?.info.render.frame ?? 0) >= 2) return true;
+    // A page that knows when it is ready says so; otherwise two drawn frames will do.
+    const isReady = registry.isReady
+      ? registry.isReady()
+      : (registry.renderer?.info.render.frame ?? 0) >= 2;
+    if (isReady) return true;
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   return false;
@@ -251,8 +295,12 @@ function now() {
 
 const api = {
   frozenTime: null,
-  register(entries) {
+  // The live objects, for experiments from the console or a script (dev only).
+  registry,
+  // `parts` merges, so several components can each hand in their own parts.
+  register({ parts, ...entries }) {
     Object.assign(registry, entries);
+    if (parts) registry.parts = { ...registry.parts, ...parts };
   },
   unregister(...keys) {
     for (const key of keys) delete registry[key];

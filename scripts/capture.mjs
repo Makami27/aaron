@@ -8,7 +8,7 @@
 //          [--visitor] [--record] [--steps 10] [--extra 0.64,0.935] [--time 0] [--autoplay 8]
 //   --visitor   capture portrait in visitor mode instead of ?record
 //   --record    capture desktop in ?record mode too
-//   --time      the frozen scene clock, in seconds, for every still (default 3: the S1 intro is done)
+//   --time      frozen scene clock for every still (default 4.5 s: intro done, S1 yaw sway at 0)
 //   --autoplay  after the stills, runs __aaron.autoplay(seconds) and records frame timings
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -32,7 +32,7 @@ const { values: options } = parseArgs({
     out: { type: 'string', default: 'captures' },
     steps: { type: 'string', default: '10' },
     extra: { type: 'string', default: '0.64,0.935' },
-    time: { type: 'string', default: '3' },
+    time: { type: 'string', default: '4.5' },
     settle: { type: 'string', default: '400' },
     ready: { type: 'string', default: '30000' },
     only: { type: 'string' },

@@ -1,6 +1,6 @@
 # AARON landing page: storyboard
 
-Status: **v2, approved with the edits in §0.2** (26 Nov 2026). Every number here is meant to be
+Status: **v2.1** (26 Nov 2026): v2 as approved with the edits in §0.2, plus the S1 framing fix in §0.3. Every number here is meant to be
 built exactly. If a capture shows a number is wrong, change it here first (with the reason), then
 in code.
 
@@ -38,6 +38,20 @@ All DOM sizes are CSS px at 360 wide. Desktop (1440x900) rules are in §9.
 | 8 | Weights: display + counters 200, price + titles 300 | §1.6 |
 | 9 | `prefers-reduced-motion` path for visitors: still poses + fades | §11 |
 | — | Answers: "9.6 mm" is fine (fictional brand). Copy approved apart from the cuts above | §5 |
+
+### 0.3 v2.1: S1 framing fix A (from the first S1 capture)
+
+The v2 numbers put the strap at x 92.9% (TikTok zone), hid most of "PIS" behind it, and put the
+visitor scroll cue on top of LAZULI's L. Changes, approved 26 Nov 2026:
+
+| Number | v2 | v2.1 | Measured after (p 0, 1080x1920) |
+|---|---|---|---|
+| S1 t 0 camera | (0, 0, 290) | (0, 0, 340) | strap x 35.9-82.7% |
+| S1 `watchRoot` position | (0, 0, 0) | (-3, 0, 0), held through S1 | head x 22.0-74.9% |
+| LAPIS cap centre | y 19% | y 18.5% (strap covers the bottom ≈ 25% of the letters) | ink y 14.1-22.8%; strap top 20.7%; overlap 24.7% |
+| Scroll cue (visitors) | left 7%, y 74% | x 50%, y 90% | clear of LAZULI |
+
+Because S6 ends on S1 t = 0 (loop), its final camera and position change the same way (§8).
 
 ---
 
@@ -100,16 +114,14 @@ clock: `window.__aaron.frozenTime` when set (capture, record), otherwise the R3F
 - Fonts to build (asset task in S1):
   - DOM: re-cut `commissioner-latin.woff2` (and the naira file) to **wght 200-600**, FLAR 0-100.
   - 3D: troika can't pick a variable instance, so a **static instance wght 200, FLAR 100**,
-    subset to capitals, digits and `·.,'-`, saved as `commissioner-display-200.woff2`.
+    subset to capitals, digits and `·.,'-`, saved as `commissioner-display-200.woff`.
 - **Display words around the watch are 3D text** (drei `<Text>`) so they can sit truly behind or in
   front of parts and pass through the strap. Each also exists as visually hidden DOM text. Copy,
   labels, counters, price and CTA are DOM.
 
 ### 1.7 Rendering
-- WebGL2, `toneMapping ACESFilmic`, sRGB output. **dpr:** visitors `[1, 2]`; `?record` uses
-  `window.devicePixelRatio` exactly (3 in capture/record), so 1080x1920 output is rendered at full
-  resolution, not upscaled.
-- Antialiasing: composer `multisampling 4`.
+- WebGL2, `toneMapping ACESFilmic`, sRGB output. Resolution, antialiasing, bloom and shadow sizes
+  come from the quality profile (§1.10).
 - Shadows: `shadows="percentage"` (PCF). Never `true`/`"soft"`: fiber maps those to
   `PCFSoftShadowMap`, removed in three r186.
 - Environment: drei `<Environment resolution={512} frames={1}>` from `<Lightformer>`s copying the
@@ -138,7 +150,24 @@ Background/light `power1.inOut`.
 | S5 spec line | yes | no | yes |
 | S6 action | price, link, "Shop AARON" button, then shop band after p = 1 | price + "aaron.store" line | as visitor |
 | Motion | scroll-scrubbed + clock | scroll-scrubbed + frozen clock per frame | still poses + fades (§11) |
-| dpr | [1, 2] | devicePixelRatio | [1, 2] |
+| Quality (§1.10) | live | full | live |
+
+### 1.10 Quality profiles (v2.1)
+
+`?record`, `record.mjs` and the capture script always render **full** quality: frame-by-frame output
+doesn't need real-time speed. Live visitors get **live**, tuned for 60 fps.
+
+| | full (`?record`, `?quality=full`) | live (visitors) |
+|---|---|---|
+| Device pixel ratio | `window.devicePixelRatio` exactly (3 at 360x640 @3x = 1080x1920) | adaptive: drei `PerformanceMonitor` maps its factor (start 0.5) onto 0.75 → min(2, device), in 0.05 steps |
+| Composer MSAA | 4 | 0 |
+| Bloom resolution | 1 | 0.5 |
+| Crystal transmission pass | 1 (`transmissionResolutionScale`) | 0.5 |
+| Shadow map | 2048 | 1024 |
+
+Measured 26 Nov 2026, S1 autoplay, headless Chrome on Intel HD 520: live 360x640 @2 → 60.0 fps (DPR
+settled 1.9); live 1440x900 @1 → 59.3 fps (DPR 0.95); full `?record` @3 → 21.5 fps (irrelevant:
+recording is frame by frame). Before the profiles: 38.5 / 20.3 / 13.7 fps.
 
 ---
 
@@ -184,9 +213,9 @@ Watch in 3/4 view between LAPIS and LAZULI, swaying slowly. **This is also the l
 
 | Property | t = 0 | t = 1 (= S2 start) | Easing / notes |
 |---|---|---|---|
-| Camera position | (0, 0, 290) | (0, -2, 250) | power2.inOut, t 0.25-1.0 |
+| Camera position | (0, 0, 340) | (0, -2, 250) | power2.inOut, t 0.25-1.0 |
 | Camera target | (0, -6, 0) | (0, -6, 0) | watch centre at y 45% |
-| `watchRoot` position | (0, 0, 0) | (0, 0, 0) | |
+| `watchRoot` position | (-3, 0, 0) | (-3, 0, 0) | held; S2 re-centres it (§4) |
 | Orientation (XYZ °) | (9, -24, 0): dial faces left-front, crown visible right | (12, -40, 0) | slerp power2.inOut, t 0.25-1.0 |
 | Idle sway | y += 14°·sin(2πτ/9 s), x += 2°·sin(2πτ/13 s); weight 1 | weight 0 | weight 1 for t ≤ 0.3, → 0 by t 0.8 (power1.inOut). τ = scene clock |
 | Part offsets | all 0 | all 0 | |
@@ -199,20 +228,21 @@ Watch in 3/4 view between LAPIS and LAZULI, swaying slowly. **This is also the l
 | Vignette | offset 0.35, darkness 0.25 | same | |
 | Progress ring | r 30 mm, tube 0.15 mm, world z -12, `#d3d9e6`; arc `#1d2f6f` = p × 360° from 12 o'clock | same | decorative; out in S3 t 0-0.2, base ring back in S6 |
 
-At t = 0 (d 290, 5.19 CSS px/mm): strap loop 61 mm → 317 CSS px (y 20%-70%); case 40 mm → 208
-CSS px (x 21%-79%).
+At t = 0 (d 340, 4.43 CSS px/mm), measured: strap x 35.9-82.7%, y 20.7-65.8%; head (case, lugs,
+crown) x 22.0-74.9%, y 27.9-62.6%.
 
 **Text (S1)**
 
 | Element | Kind | Position | Size / colour | Behaviour |
 |---|---|---|---|---|
-| `LAPIS` | 3D, world z -70 (behind strap) | cap centre y 19%, x 50% at t = 0; then fixed in world (parallax) | cap height 8.44% of viewport height (54 CSS px; font size 18.4 mm), wght 200, `#1d2f6f` | in: opacity 0→1, y +13 CSS px→0, 0.9 s from scene clock 0 (after the loader; at once in `?record`). Out: t 0.55-0.9, power2.in |
+| `LAPIS` | 3D, world z -70 (behind strap) | cap centre y 18.5%, x 50% at t = 0; then fixed in world (parallax). The strap covers the bottom ≈ 25% of the letters | cap height 8.44% of viewport height (54 CSS px; font size from the cap height, 0.713 em), wght 200, `#1d2f6f` | in: opacity 0→1, y +13 CSS px→0, 0.9 s from scene clock 0 (after the loader; at once in `?record`). Out: t 0.55-0.9, power2.in |
 | `LAZULI` | 3D, world z +60 (in front of strap) | cap centre y 71%, x 50% | cap height 8.44% (font size 11.8 mm), wght 200, `#1d2f6f` | in: as LAPIS, 0.15 s later. Out: t 0.55-0.9 |
 | Line | DOM | y 78%, x 50% | 16 px / 1.45, wght 400, `#566083` | "Twelve stones. Twelve watches." In with LAZULI; out t 0.3-0.5. Spans y 76.2-79.8% |
-| Scroll cue | DOM, visitors only | left 7%, y 74% | 1 × 16 px line + "Scroll" 14 px wght 500 `#566083` | line scale-y loops 0→1 every 1.6 s; out t 0.05-0.2 |
+| Scroll cue | DOM, visitors only | x 50%, y 90% | 1 × 16 px line + "Scroll" 14 px wght 500 `#566083` | line scale-y loops 0→1 every 1.6 s; out t 0.05-0.2 |
 | Minimal header | DOM, visitors only | band y 8%-15.5% (51-99 px) | wordmark 16 px wght 500 tracking 0.24em left 20 px; "Shop" 16 px + 20 px bag icon right 20 px | static |
 
-Safe zones: LAPIS y 14.8-23.2%, LAZULI y 66.8-75.2%, line ≤ 79.8%. Nothing important past x 85%.
+Safe zones (measured): LAPIS y 14.1-22.8%, LAZULI y 66.8-75.3% and x 16.2-83.8%, line ≤ 79.8%,
+strap x ≤ 82.7%. Nothing important past x 85%.
 
 ---
 
@@ -223,7 +253,7 @@ copy fades in and out; then the watch **turns** to the next stop with no copy on
 
 | Phase | t | Watch | Copy |
 |---|---|---|---|
-| Turn to Case | 0.00-0.10 | moves | none |
+| Turn to Case | 0.00-0.10 | moves; `watchRoot` (-3, 0, 0) → (0, 0, 0) (v2.1) | none |
 | Hold Case | 0.10-0.28 | drift | block 1 in 0.10-0.14, out 0.24-0.28 |
 | Turn to Bezel | 0.28-0.38 | moves | none |
 | Hold Bezel | 0.38-0.58 | drift | block 2 in 0.38-0.42, out 0.54-0.58 |
@@ -391,7 +421,8 @@ recording loops.
 
 | Property | t = 0 | t = 0.20 | t = 0.45 | t = 0.78 | t = 0.95 → 1.0 | Easing |
 |---|---|---|---|---|---|---|
-| Camera position | (-97, 57, 139) | (0, 30, 240) | (0, 0, 300) | (0, 0, 300) | (0, 0, 290) | power2.inOut |
+| Camera position | (-97, 57, 139) | (0, 30, 240) | (0, 0, 300) | (0, 0, 300) | (0, 0, 340) = S1 | power2.inOut |
+| `watchRoot` position | (0, 0, 0) | (0, 0, 0) | (0, 0, 0) | (0, 0, 0) | (-3, 0, 0) = S1 | power2.inOut, t 0.78-0.95 |
 | Camera target | (0, -5, 0) | (0, -10, 0) | (0, -18, 0): watch centre y 36% | (0, -18, 0) | (0, -6, 0) | |
 | Orientation (XYZ °) | (105, 0, 120) | (-60, 0, 30) | (8, -18, 0) | (8, -22, 0) (drift) | (9, -24, 0) | slerp power2.inOut |
 | Idle sway weight | 0 | 0 | 0.5 | 0.5 | 1 | power1.inOut |

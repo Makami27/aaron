@@ -17,9 +17,13 @@ export const DESKTOP = { width: 1440, height: 900, scale: 1 };
 export const openChrome = () =>
   chromium.launch({ executablePath: process.env.CHROME_PATH ?? DEFAULT_CHROME, args: GPU_ARGS });
 
-export function landingUrl(base, isRecordMode) {
+// Captures and recordings always render at full quality (STORYBOARD.md §1.10): ?record implies it,
+// and visitor-mode captures ask for it with ?quality=full. Pass isFullQuality false to measure what
+// live visitors get (adaptive resolution, cheaper post-processing).
+export function landingUrl(base, isRecordMode, isFullQuality = true) {
   const url = new URL(base);
   if (isRecordMode) url.searchParams.set('record', '');
+  else if (isFullQuality) url.searchParams.set('quality', 'full');
   return url;
 }
 

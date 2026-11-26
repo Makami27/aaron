@@ -2,14 +2,14 @@
 @font-face {
   font-family: 'Commissioner';
   src: url('/fonts/commissioner-latin.woff2') format('woff2');
-  font-weight: 300 600;
+  font-weight: 200 600;
   font-display: swap;
 }
 /* The naira sign lives in its own 1 KB file. */
 @font-face {
   font-family: 'Commissioner';
   src: url('/fonts/commissioner-naira.woff2') format('woff2');
-  font-weight: 300 600;
+  font-weight: 200 600;
   font-display: swap;
   unicode-range: U+20A6;
 }

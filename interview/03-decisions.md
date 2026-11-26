@@ -180,6 +180,33 @@ Trade-off: captures need the dev server, and headless frame timings don't count 
 Say it in an interview: "I gave the page eyes: one call puts it at any scroll position and dumps the camera and scene state, so a regression shows up as a number, not a feeling."
 Where in code: `client/src/dev/aaron.js`, `client/src/dev/AaronProbe.jsx`, `scripts/capture.mjs`
 
+## The studio background is composited, not lit
+Problem: the landing page tone-maps the whole frame with ACES, which turns a white studio grey and shifts the brand blue. A white background in the scene would also bloom.
+Options: A) a background mesh in the scene; B) a transparent canvas over a CSS gradient; C) a first post-processing effect that fills wherever the scene left the frame transparent.
+Chose: C, fed with colours put through an exact inverse of three's ACES curve
+Why: bloom reads the raw scene, so the background never glows; grain and vignette still cover it; edges stay antialiased because the scene is premultiplied by its own alpha. B would lose bloom halos over the background, which the dark section needs.
+Trade-off: flat colours (background, 3D type, ring) are converted per frame (a 3x3 matrix and a square root per channel), and they depend on the exposure value staying in step.
+Say it in an interview: "ACES is two matrices around a per-channel curve, so I invert it exactly and feed the scene the colour that comes out as #f4f6f9 on screen. Running every brand colour forward through ACES again gives back the same hex, at every exposure the storyboard uses."
+Where in code: `client/src/landing/scene/BackgroundEffect.js`, `client/src/landing/scene/displayColor.js`
+
+## Display words are 3D text, placed from screen numbers
+Problem: the storyboard puts LAPIS behind the strap and LAZULI in front of it, at exact screen heights.
+Options: A) DOM text above and below the canvas; B) 3D text, sized and placed by hand; C) 3D text solved from the storyboard's screen position and cap height at the S1 camera.
+Chose: C
+Why: only 3D text can sit truly behind one part and in front of another. Solving the position from the camera means "cap centre at 19% of the height" is exactly what renders (measured: 14.6-23.3% for a spec of 14.8-23.2%).
+Trade-off: a static font instance (troika can't pick a variable weight), with overlaps removed, or it draws glitches at contour joins.
+Say it in an interview: "The storyboard speaks in screen percentages. I unproject that point onto the word's depth plane, so a designer's number and the rendered pixel agree."
+Where in code: `client/src/landing/scene/HeroWords.jsx`
+
+## Two quality profiles: full for recordings, live for visitors
+Problem: the landing page ran at 21-38 fps on the build laptop, but TikTok recordings need the best possible frames.
+Options: A) one compromise setting; B) a fixed low setting for everyone; C) two profiles: full quality wherever frames are rendered one at a time, adaptive quality for live visitors.
+Chose: C
+Why: `record.mjs` renders frame by frame, so recordings can afford 1080x1920, MSAA, full bloom, full-size transmission and 2048 shadows. Visitors get drei's PerformanceMonitor driving the pixel ratio, no MSAA, half-size bloom and transmission, and 1024 shadows. Measurement showed the page is fill-rate bound (half resolution alone: 22 → 45 fps), so resolution is the lever.
+Trade-off: visitors see slightly softer edges than the video; captures must ask for `?quality=full` to stay deterministic.
+Say it in an interview: "I measured before tuning: resolution was the cost, not draw calls. So live visitors get an adaptive pixel ratio (60 fps on a 2015 Intel GPU) while the recorder, which has no deadline, always renders the full version."
+Where in code: `client/src/landing/storyboard.js` (`QUALITY`), `client/src/landing/scene/LandingCanvas.jsx`
+
 ## Every dependency, and why
 - `express`: routing. Version 5 passes async errors to the error handler.
 - `pg`: PostgreSQL driver.
