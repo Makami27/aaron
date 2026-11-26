@@ -7,3 +7,5 @@ dist/
 *.tmp.mjs
 captures/
 recordings/
+# Third-party reference screenshots: never commit (public repo).
+refs/
