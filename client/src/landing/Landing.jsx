@@ -4,6 +4,7 @@
 import { Component, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { useLocation } from 'react-router-dom';
+import { wakeApi } from '../lib/api.js';
 import { readCaptureModes } from '../lib/captureModes.js';
 import { CopyBlocks } from './CopyBlocks.jsx';
 import { ExplodeLabels } from './ExplodeLabels.jsx';
@@ -95,6 +96,9 @@ export function Landing() {
   const motionScale = prefersStill ? 0 : 1;
 
   useOverlay(rig, refs, isRecordMode);
+
+  // Wake the (possibly sleeping) API as soon as the page opens (production only, see wakeApi).
+  useEffect(wakeApi, []);
 
   useEffect(() => {
     document.documentElement.classList.toggle('is-recording', isRecordMode);

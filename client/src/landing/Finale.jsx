@@ -11,27 +11,43 @@ import { useBag } from '../lib/bag.jsx';
 import { formatPrice } from '../lib/format.js';
 import { S6 } from './storyboard.js';
 
-// Loads the price once. `rig.price` tells the capture scripts when it has settled either way.
+// In production a failed price load tries again at these delays (ms after the first try). The
+// API may still be waking up from sleep when the page opens; S6 is ~25 s into the 30 s cut, so a
+// retry usually lands in time. On the dev server one try is enough, which keeps captures stable.
+const PRICE_RETRIES_MS = import.meta.env.PROD ? [15_000, 35_000] : [];
+
+async function loadPrice() {
+  const { products } = await api('/products');
+  const watch = products.find((product) => product.slug === S6.slug);
+  if (!watch) throw new Error(`no ${S6.slug}`);
+  return formatPrice(watch.priceKobo);
+}
+
+// `rig.price` tells the capture scripts when the first try has settled, either way.
 function useLivePrice(rig) {
   const [price, setPrice] = useState(null);
   useEffect(() => {
     let isCurrent = true;
-    rig.price = 'loading';
-    api('/products')
-      .then(({ products }) => {
-        const watch = products.find((product) => product.slug === S6.slug);
-        if (!watch) throw new Error(`no ${S6.slug}`);
-        return formatPrice(watch.priceKobo);
-      })
-      .then(
-        (text) => isCurrent && setPrice(text),
+    const timers = [];
+    const attempt = () =>
+      loadPrice().then(
+        (text) => {
+          if (!isCurrent) return;
+          setPrice(text);
+          timers.forEach(clearTimeout);
+        },
         () => {},
-      )
-      .finally(() => {
-        if (isCurrent) rig.price = 'settled';
-      });
+      );
+    rig.price = 'loading';
+    attempt().finally(() => {
+      if (isCurrent) rig.price = 'settled';
+    });
+    for (const delay of PRICE_RETRIES_MS) {
+      timers.push(setTimeout(() => isCurrent && attempt(), delay));
+    }
     return () => {
       isCurrent = false;
+      timers.forEach(clearTimeout);
     };
   }, [rig]);
   return price;

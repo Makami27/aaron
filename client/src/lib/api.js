@@ -33,3 +33,12 @@ export async function api(path, { method = 'GET', body } = {}) {
     json?.error ?? {};
   throw new ApiError(code, message);
 }
+
+// The free API host sleeps after 15 idle minutes and takes up to a minute to wake (DEPLOY.md). The
+// landing page calls this as soon as it opens, so the API is awake by the time a visitor reaches
+// the price or the shop. /api/health doesn't query the database, so it never wakes that too.
+// Production only: on the dev server the API is local and always awake.
+export function wakeApi() {
+  if (!import.meta.env.PROD) return;
+  fetch(`${API_BASE}/api/health`, { cache: 'no-store' }).catch(() => {});
+}

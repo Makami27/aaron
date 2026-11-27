@@ -104,6 +104,10 @@ $env:DATABASE_URL = "<Neon direct connection string>"; $env:APP_URL = "https://<
   on Vercel and loads instantly; the price in S6 hides itself if the API is slow), or ping only in
   the hours you post a video or have an interview, or pay for Render Starter for always-on.
 - A pinged Render alone doesn't wake Neon, because `/api/health` doesn't query the database.
+- Built in: the landing page calls `/api/health` as soon as it opens (production builds only), and
+  a failed price load retries at 15 s and 35 s. So a visitor who opens a sleeping site still sees
+  the price by S6 (~25 s in). Checked on the production build with the first two price loads
+  forced to fail: health ping at 0.5 s, retries at 15.5 s and 35.5 s, price shown after the third.
 
 ## Checklist: what to click, in order
 
