@@ -286,6 +286,18 @@ Chose: measure, don't guess. At p 0.8 the script set each suspect to zero in tur
 Say it in an interview: "I turned 'it looks blown out' into three A/B renders and a pixel sample, which showed it was the environment, not the bloom everyone blames, and then fixed it with one material value."
 Where in code: `client/src/landing/scene/Watch.jsx` (`steel`), `client/src/landing/storyboard.js` (`S5.to.steel`), `STORYBOARD.md` §0.8
 
+## A video that loops on its own last frame (S6, v2.7)
+Problem: the TikTok cut must loop: its last frame (scroll p 1) has to be its first (p 0). Making the scroll timeline end on S1's pose was the easy half. The hard half was the clock. A recording freezes the scene clock at i / fps, so by the last frame it has moved on 29.98 s, and two things read the clock at p 0: the word intro (LAPIS/LAZULI were invisible on frame 0 and fully in on the last) and the watch's idle sway (yaw 0° on the first frame, 12.2° on the last). The sway's 9 s and 13 s periods never line up with 30 s, so no amount of scroll tuning fixes it.
+Chose: start the recording's clock where the sway is the same at both ends. sin(a) = sin(a + d) holds when a = (π - d)/2 + πk; solving that for both periods at once gives 14.258333 s for 30 s at 60 fps (after the intro, yaw -7.07° and pitch +1.14° on both frames). `record.mjs` finds it numerically, so other lengths work too. Then I proved the loop with numbers and pixels, not by eye: 155 rendered values equal at p 0 and p 1, and a pixel diff (max 3/255) identical to the diff between two renders of p 0, which is the film grain. Along the way, everything the clock or S4/S5 had left behind had to be brought home explicitly: the key light's direction, the rotor and gears (their speed eases to 0, which unwinds their angles), the progress ring's arc.
+Also: the price block and LAZULI share the same band of the screen, so "crossfade without overlap" became a timing rule measured frame by frame: LAPIS (far from the price) fades in while the price fades out; LAZULI waits until the price has gone, and each word stays under 0.4 opacity until the settling camera has moved it out of TikTok's zones.
+Say it in an interview: "A seamless loop is a state-equality problem. I listed every input to a frame (scroll, clock, lights left over from earlier sections), made each one equal at both ends, and checked it by diffing state and pixels against a noise baseline."
+Where in code: `scripts/record.mjs` (`loopStartTime`), `client/src/landing/timeline.js` (`addS6`), `client/src/landing/storyboard.js` (`S6`), `STORYBOARD.md` §0.9
+
+## Live price that can't go stale or flicker into a recording (S6)
+Problem: the finale shows the real price from the API, but the API can be down, and a capture must never catch it half-loaded.
+Chose: one fetch on mount, no cache; if it fails or the watch is missing, the price element isn't rendered at all (never a stale number). The page only reports "ready" to the capture scripts once the fetch has settled either way, so every frame of a recording has the same price state.
+Where in code: `client/src/landing/Finale.jsx` (`useLivePrice`), `client/src/landing/Landing.jsx` (`isReady`)
+
 ## Every dependency, and why
 - `express`: routing. Version 5 passes async errors to the error handler.
 - `pg`: PostgreSQL driver.

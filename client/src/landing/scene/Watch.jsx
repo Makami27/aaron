@@ -223,15 +223,18 @@ function WatchRig({ watch, rig, motionScale, labels }) {
     }
 
     // S5: the outer parts leave straight up / down on screen (world space, as the strap), from
-    // their S4 offsets to ±`to` mm, and fade.
+    // their S4 offsets to ±`to` mm, and fade. S6 brings each one home (`land` 0 → 1), opaque from
+    // the moment it starts, while it is still off-frame.
     const { exit } = rig;
     for (const name of EXITING) {
       const part = watch.parts[name];
-      setOpacity(part, watch.exitMeshes[name], exit.opacity);
-      if (exit.u <= 0) continue;
+      const home = rig.land[name];
+      setOpacity(part, watch.exitMeshes[name], home > 0 ? 1 : exit.opacity);
+      const u = exit.u * (1 - home);
+      if (u <= 0) continue;
       const direction = S5.exit.up.includes(name) ? 1 : -1;
       const distance = direction * S5.exit.to - rig.explode[name].z;
-      exitOffset.set(0, distance * exit.u, 0).applyQuaternion(inverse);
+      exitOffset.set(0, distance * u, 0).applyQuaternion(inverse);
       part.position.add(exitOffset);
     }
 

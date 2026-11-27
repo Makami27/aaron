@@ -271,6 +271,82 @@
   transform: translateY(calc(-50% + var(--rise) * 1px * var(--landing-scale)));
 }
 
+/* S6 (§8, v2.7): price, product line and action, centred. --rise / --scale come from the rig. */
+.landing-finale-price,
+.landing-finale-product,
+.landing-finale-bio,
+.landing-finale-cta {
+  --rise: 8;
+  --scale: 1;
+  position: absolute;
+  left: 50%;
+  margin: 0;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, calc(-50% + var(--rise) * 1px * var(--landing-scale)));
+}
+
+/* Price: 40 px wght 300 tabular, centred on y 64%. */
+.landing-finale-price {
+  top: 64%;
+  color: var(--ink);
+  font-size: calc(40px * var(--landing-scale));
+  font-weight: 300;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* "Lapis lazuli · 40 mm steel", y 69% (a link for visitors). */
+.landing-finale-product {
+  top: 69%;
+  color: var(--slate);
+  font-size: calc(16px * var(--landing-scale));
+  line-height: 1.45;
+  text-decoration: none;
+}
+
+/* ?record: "Link in bio" in place of the CTA, 36 px wght 300 lapis, y 75%. */
+.landing-finale-bio {
+  top: 75%;
+  color: var(--lapis);
+  font-size: calc(36px * var(--landing-scale));
+  font-weight: 300;
+  line-height: 1.1;
+  transform: translate(-50%, -50%) scale(var(--scale));
+}
+
+/* Visitors: "Shop AARON", 200 x 56 px, radius 28 px, centred on y 75% (70.6-79.4%). */
+.landing-finale-cta {
+  top: 75%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(200px * var(--landing-scale));
+  height: calc(56px * var(--landing-scale));
+  border-radius: calc(28px * var(--landing-scale));
+  background: var(--ink);
+  color: #fff;
+  font-size: calc(16px * var(--landing-scale));
+  font-weight: 500;
+  text-decoration: none;
+  transform: translate(-50%, -50%) scale(var(--scale));
+  transition: background-color 0.2s ease;
+}
+
+.landing-finale-cta:hover,
+.landing-finale-cta:focus-visible {
+  background: var(--lapis);
+}
+
+/* Visitors: the shop's full header fades in over the minimal one in S6. */
+.landing-header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 4;
+  visibility: hidden;
+  opacity: 0;
+}
+
 /* Minimal header: a 48 px band starting below TikTok's top 8%. */
 .mini-header {
   position: fixed;

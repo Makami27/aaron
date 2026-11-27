@@ -46,7 +46,8 @@ export function ProgressRing({ rig }) {
     arcMaterial.opacity = rig.ring.opacity * rig.ring.arcOpacity;
     const segments = Math.floor(rig.progress * SEGMENTS);
     arc.current.geometry.setDrawRange(0, segments * indicesPerSegment);
-    arc.current.visible = segments > 0;
+    // S6 hides the arc for the loop (p 1 = p 0, where it has no segments).
+    arc.current.visible = segments > 0 && arcMaterial.opacity > 0;
   });
 
   return (

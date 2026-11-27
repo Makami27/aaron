@@ -513,6 +513,139 @@ export const S5 = {
   spec: { text: 'Seen through the sapphire caseback.', in: [0.4, 0.5], out: [0.95, 1.0] },
 };
 
+// §8 S6 Reassemble, price, loop (v2.7). Light returns over t 0-0.2, the parts land bottom-up, the
+// strap slides back, price + action hold. Visitors end there (price, "Shop AARON", full header; no
+// LAPIS/LAZULI). ?record crossfades price + "Link in bio" out over the last 0.04 of p while the
+// watch settles into S1 t = 0 and LAPIS/LAZULI come back: frame p 1 = frame p 0, so a video loops.
+const S5_END = S5.keys[S5.keys.length - 1];
+export const S6 = {
+  // Camera, target, watch position and orientation keys; power2.inOut per leg, except the hold
+  // drift (t 0.45-0.75, linear). `settle` is ?record only: visitors hold the t 0.75 pose to the end.
+  keys: [
+    {
+      t: 0,
+      cameraPosition: S5_END.cameraPosition, // (-104, 63.2, 154.8)
+      cameraTarget: S5_END.cameraTarget, // (2.7, -5, 1.9)
+      watchPosition: [0, 0, 0],
+      orientation: S5_END.orientation, // (105, 0, 120)
+      idleWeight: 0,
+    },
+    {
+      t: 0.2,
+      cameraPosition: [0, 30, 240],
+      cameraTarget: [0, -10, 0],
+      watchPosition: [0, 0, 0],
+      orientation: [-60, 0, 30],
+      idleWeight: 0,
+    },
+    {
+      t: 0.45,
+      cameraPosition: [0, 0, 300],
+      cameraTarget: [0, -18, 0], // watch centre at y 36%
+      watchPosition: [0, 0, 0],
+      orientation: [8, -18, 0],
+      idleWeight: 0.5,
+    },
+    {
+      t: 0.75, // v2.7: was 0.78
+      cameraPosition: [0, 0, 300],
+      cameraTarget: [0, -18, 0],
+      watchPosition: [0, 0, 0],
+      orientation: [8, -22, 0], // linear drift from t 0.45
+      idleWeight: 0.5,
+      drift: true,
+    },
+    {
+      t: 1, // v2.7: was 0.95 → 1.0. ?record only: exactly S1 t = 0.
+      cameraPosition: S1.start.cameraPosition, // (0, 0, 340)
+      cameraTarget: S1.start.cameraTarget, // (0, -6, 0)
+      watchPosition: S1.watchPosition, // (-3, 0, 0)
+      orientation: S1.start.orientation, // (9, -24, 0)
+      idleWeight: 1,
+      settle: true,
+    },
+  ],
+  // Env rotation, forward (linear per leg): 720° = 0° = S1 t 0.
+  envRotationY: [
+    [0, 480],
+    [0.2, 560],
+    [0.45, 640],
+    [0.78, 693],
+    [0.95, 720],
+  ],
+  // Light, bloom, vignette and background: power1.inOut per leg.
+  lightKeys: [
+    { t: 0, ...S5.to, key: 0, steel: S5.to.steel, motion: 1 },
+    {
+      t: 0.2,
+      envIntensity: 1.0,
+      exposure: 1.0,
+      key: S1.keyLight.intensity,
+      warm: 0,
+      cool: 0,
+      steel: 1, // v2.6/v2.7: the steel plates back to their own colour over t 0-0.2
+      motion: 0, // rotor, wheels and balance stop as the light returns
+      bloom: S1.bloom.intensity,
+      threshold: S1.bloom.threshold,
+      smoothing: S1.bloom.smoothing,
+      radius: S1.bloom.radius,
+      vignette: 0.3,
+    },
+    { t: 0.45, envIntensity: 1.05, vignette: S1.vignette.darkness },
+    { t: 0.75, envIntensity: 1.05 }, // v2.7: was 0.78
+    { t: 1, envIntensity: S1.start.envIntensity }, // v2.7: was 0.95 → 1.0
+  ],
+  // v2.7 (added for the loop): the key light returns to S1's direction with the light.
+  keyPosition: S1.keyLight.position,
+  background: {
+    // Lapis-black → chalk over t 0-0.2; the centre goes back to S1's over the ?record settle.
+    toChalk: [0, 0.2],
+    inner: S1.background.inner,
+    outer: S1.background.outer,
+    radius: S1.background.radius,
+    centre: [0.5, 0.36],
+  },
+  particlesOut: [0, 0.15],
+  // ?record: the S1 base ring comes back (arc hidden, as at p 0).
+  ringIn: [0.8, 0.95],
+  // Landing (bottom-up): each part from its S5 end state home over `flight`, power3.out. The
+  // crystal lands last in two steps (v2.7): power3.out to `hover` mm over the bezel, then a short
+  // back.out(1.4) "click" home (7% overshoot = 0.42 mm, clear of the hands' cap 0.55 mm below).
+  landing: [
+    ['caseback', 0.08],
+    ['rotor', 0.1],
+    ['bridges', 0.12],
+    ['gears', 0.14],
+    ['mainplate', 0.16],
+    ['case', 0.18],
+    ['dial', 0.22],
+    ['hands', 0.25],
+    ['bezel', 0.28],
+    ['crystal', 0.31],
+  ],
+  flight: 0.12,
+  crystal: { hover: 6, approach: [0.31, 0.39], click: [0.39, 0.43], clickEase: 'back.out(1.4)' },
+  strap: { in: [0.3, 0.45] }, // world y -140 → 0, opacity 0 → 1, power2.out
+  // DOM (§8). Price: live priceKobo for `slug`, hidden if the API fails.
+  slug: 'lapis-lazuli',
+  product: 'Lapis lazuli · 40 mm steel',
+  cta: { text: 'Shop AARON', to: '/watches' }, // visitors
+  bio: 'Link in bio', // v2.7 (?record): was the "aaron.store" URL line
+  priceIn: [0.45, 0.52],
+  productIn: [0.47, 0.54],
+  actionIn: [0.49, 0.56],
+  // v2.7: ?record only (was out t 0.74-0.80 in both modes); visitors keep price + CTA to the end.
+  finaleOut: [0.78, 0.88],
+  headerIn: [0.5, 0.58], // visitors: the full header replaces the minimal one
+  // ?record (v2.7; power2.out). The settling camera carries LAPIS out of the top zone at t ≈ 0.877
+  // and LAZULI inside x 85% at t ≈ 0.902, so each stays under 0.4 opacity until then. LAPIS
+  // crossfades with the price block (far apart on screen); LAZULI and the line share the block's
+  // band, so they start once it has gone (t 0.88).
+  wordsIn: { lapis: [0.865, 0.97], lazuli: [0.89, 0.98] }, // v2.6: 0.84-0.95, 0.86-0.97
+  lineIn: [0.9, 0.98],
+  rise: S2.copyRise, // CSS px, as the S2 copy
+};
+
 // §1.5 (v2.3). What must stay out of TikTok's UI zones in ?record portrait frames; the capture
 // script checks every frame and fails the run on a violation.
 //  - text (DOM and 3D) at opacity ≥ textMinOpacity: it may only pass through a zone faded;
@@ -529,6 +662,14 @@ export const EXIT_PASS = {
   to: at('s5', S5.exit.move[1]),
   parts: [...S5.exit.up, ...S5.exit.down],
 };
+
+// v2.7: the mirror of EXIT_PASS. While an S6 part flies home from off-frame it may pass through the
+// zones (the dial enters through the top); once it has landed it must stay out.
+export const LAND_PASS = S6.landing.map(([part, start]) => ({
+  part,
+  from: at('s6', start),
+  to: at('s6', part === 'crystal' ? S6.crystal.click[1] : start + S6.flight),
+}));
 
 // Global p ranges in which a part is a focal detail (from the S2 stops' `focal` lists).
 export function focalRanges() {

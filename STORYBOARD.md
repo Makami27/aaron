@@ -1,6 +1,6 @@
 # AARON landing page: storyboard
 
-Status: **v2.6** (27 Nov 2026): v2 as approved with the edits in §0.2, plus the S1 framing fix in §0.3, the S2 Bezel/copy fix in §0.4, the safe-zone rules + S2 fixes in §0.5, the S3 copy/type fix in §0.6, the S4 model/explode decisions in §0.7 and the S5 build decisions in §0.8. Every number here is meant to be
+Status: **v2.7** (27 Nov 2026): v2 as approved with the edits in §0.2, plus the S1 framing fix in §0.3, the S2 Bezel/copy fix in §0.4, the safe-zone rules + S2 fixes in §0.5, the S3 copy/type fix in §0.6, the S4 model/explode decisions in §0.7, the S5 build decisions in §0.8 and the S6 finale/loop changes in §0.9. Every number here is meant to be
 built exactly. If a capture shows a number is wrong, change it here first (with the reason), then
 in code.
 
@@ -138,6 +138,40 @@ colour and the background around it, at the S4 hold (1080x1920, `scripts/review-
 | 4 | Steel read as flat white plates at p 0.8 (mainplate L 232, bridge 236; rotor 206). Cause: the environment reflection (rim lights off: 232 → 231; bloom off: → 208; environment off: black). Rotating the environment moves steel and rotor together, and gold reflects less than steel | The steel plates (mainplate, bridges) reflect at **0.55** of their colour in S5 (t 0-0.3, with the light); rotor and wheels unchanged | p 0.8: mainplate L 177, bridge 188, rotor 204 (brightest) |
 | 5 | The movement reached x 93.7% over t 0.5-1 | Both S5 camera keys 10% further back and panned 7% of the width to the camera's right | x ≤ 84% over t 0.5-1 (§7) |
 
+
+### 0.9 v2.7: S6 finale and loop (the user's S6 brief, 27 Nov 2026)
+
+The user's S6 instructions, which win over v2.6 §8: *"Steel tone returns to 1 over t 0–0.2; light
+comes back; parts land bottom-up; the crystal lands last with the back.out 'click'; strap slides back
+in."* · *"Environment continues forward to 720° (= 0°) so lighting matches S1 at the loop point."* ·
+*"Visitors: end on live price from /api/products (hidden if API fails) + 'Shop AARON' CTA + full
+header. No LAPIS/LAZULI."* · *"?record: no header; CTA replaced by 'Link in bio'. Show price + 'Link in
+bio' for the middle of S6, then in the last ~0.04 of p crossfade them out while LAPIS/LAZULI fade in
+and the watch settles into the exact S1 t=0 pose and framing, so the final frame equals the first
+frame and the 30 s video loops seamlessly. No overlap between price/CTA and LAPIS/LAZULI at any
+frame."* Measured at 1080x1920 (`captures/s6`, S6 every 0.004 of p; loop frames `captures/s6-loop`).
+
+| # | Number | v2.6 | v2.7 | Reason | Measured before → after |
+|---|---|---|---|---|---|
+| 1 | Price, product line, action out | t 0.74-0.80, both modes | `?record` t 0.78-0.88 (p 0.965-0.981), power2.in; visitors never | user: middle of S6, out in the last ~0.04 of p; visitors end on price + CTA | price 1.0 over p 0.924-0.964, 0.145 at p 0.980, 0 from 0.984 |
+| 2 | `?record` action | "aaron.store", 36 px lapis | "Link in bio", same style | user | — |
+| 3 | Settle to S1 t = 0 (camera, target, `watchRoot`, orientation, sway 0.5 → 1, background centre, env intensity 1.05 → 1.0) | t 0.78-0.95, then hold | t 0.75-1.0 (p 0.96-1.0), `?record` only; visitors hold the t 0.75 pose | user: the watch settles in the last ~0.04 of p; visitors don't return | p 1.0: camera (0, 0, 340), target (0, -6, 0), `watchRoot` (-3, 0, 0) |
+| 4 | LAPIS / LAZULI in | t 0.84-0.95 / 0.86-0.97, both modes | `?record` only: t 0.865-0.97 / 0.89-0.98; line t 0.90-0.98 | user: no words for visitors; §1.5 (text ≥ 0.4 out of the zones) and "no overlap" | first build (both from t 0.85), p 0.98: LAPIS 0.50 at ink top y 7.7% (top zone), LAZULI 0.50 at x1 86.4% (right zone) → p 0.980 LAPIS 0.26 at y 7.7%, p 0.984 LAZULI 0.30 at x1 85.1%; ≥ 0.4 only from y ≥ 10.9% / x1 ≤ 84.3%. Price block and words overlap on 0 frames; nearest while both show: 42.6% of the height apart (p 0.980, LAPIS over the price) |
+| 5 | Visitor ending | loop return + shop band after the spacer | price + "Shop AARON" + full header (t 0.50-0.58, the minimal header fades out) held to p 1; no words, ring, line or shop band | user | — |
+| 6 | Crystal landing | one back.out(1.4) over t 0.31-0.43 | power3.out to 6 mm over its seat (t 0.31-0.39), then back.out(1.4) home (t 0.39-0.43) | user's "click"; one back.out over the whole drop overshoots 7.06% of it | overshoot ≈ 11 mm (7.06% of the 151 mm from its S5 end position: through the dial) → 0.42 mm (hands' cap 0.55 mm below). **6 mm is Claude's value: confirm** |
+| 7 | §1.5 zone rule | exits pass in S5 t 0-0.3 only | + landings pass while each part flies home (S6) | the dial must enter through the top zone | p 0.884: dial y 5.6-25.8% (1 violation) → `safe zones OK`, 51 frames |
+| 8 | Key light direction | stays at S4's (-20, 120, 60) | back to S1's (-35, 60, 90) over t 0-0.2 | loop: p 1 must equal p 0 (shadow direction) | p 1 = p 0 |
+| 9 | Rotor/wheel speed, balance amplitude | not in §8 (stayed 1) | 1 → 0 over t 0-0.2 | loop: clock-driven angles unwind to 0, so p 1 doesn't depend on the clock | p 1 = p 0 |
+| 10 | Full-loop recording clock | frame i at i / fps | 14.258333 s + i / fps (§13) | user: the final frame equals the first | first/last frame: words 0 vs 1, sway yaw 0° vs 12.20°, pitch 0° vs 1.88° → yaw -7.07° / pitch +1.14° on both (mismatch 5e-14°) |
+
+Loop proof (`?record`, frozen clock 14.258333 s): camera, target, `watchRoot` position and
+quaternion, LAPIS/LAZULI positions, ink boxes and opacity, line, background colours/centre/radius,
+exposure, env intensity, key/rim lights, steel tone, bloom, vignette and the ring are equal at p 0.0
+and p 1.0 (155 values). The 21 stored values that differ render the same: env rotation 720° vs 0°,
+arc opacity 0 vs an arc of 0 segments, S5's exit `u` 1 cancelled by `land` 1, rotor scroll 2π,
+particle spin at opacity 0, the hidden price block's rise. Pixel diff p 0 vs p 1: max 3/255 per
+channel, mean 0.509, 0 pixels > 8; two renders of p 0 differ by exactly as much (grain, §1.7).
+
 ---
 
 ## 1. Global rules
@@ -196,6 +230,9 @@ clock: `window.__aaron.frozenTime` when set (capture, record), otherwise the R3F
 - **v2.6, exits.** During S5 t 0-0.3 only, the parts leaving the frame (`crystal`, `bezel`,
   `hands`, `dial`, `case`, `caseback`) may pass through the zones while they move out; anything
   that holds must still stay out. Something entirely outside the frame is in no zone.
+- **v2.7, landings.** The mirror of the exit rule: during S6, each outer part may pass through the
+  zones while it flies home (from its landing start to its landing end, §8; the dial lands through
+  the top zone over t 0.22-0.34); once landed it must stay out. `capture.mjs` applies it (`LAND_PASS`).
 - Text positions are the element's **centre** as % of the viewport (x from left, y from top).
 
 ### 1.6 Type
@@ -239,12 +276,12 @@ Background/light `power1.inOut`.
 ### 1.9 Modes
 | | Visitor | `?record` | Visitor + reduced motion |
 |---|---|---|---|
-| Loader | yes (§10) | **skipped**; S1 starts with LAPIS/LAZULI animating in | yes, no counter animation |
+| Loader | yes (§10) | **skipped**; S1 starts with LAPIS/LAZULI animating in (clips; a full loop starts after the intro, §13 v2.7) | yes, no counter animation |
 | Header | minimal from start, full in S6 | none | as visitor |
 | Cursor | normal | hidden (`cursor: none`) | normal |
 | S2 copy | number + title + sentence | title + short fact | as visitor |
 | S5 spec line | yes | no | yes |
-| S6 action | price, link, "Shop AARON" button, then shop band after p = 1 | price + "aaron.store" line | as visitor |
+| S6 action (v2.7) | price, link, "Shop AARON" button and full header, held to p = 1 (no return to S1) | price + "Link in bio", then out while the watch returns to S1 t = 0 and LAPIS/LAZULI come back | as visitor |
 | Motion | scroll-scrubbed + clock | scroll-scrubbed + frozen clock per frame | still poses + fades (§11) |
 | Quality (§1.10) | live | full | live |
 
@@ -523,47 +560,56 @@ clock + 2.4 rad × t; rise 6 mm/s, wrapping. Opacity 0 → 1 over t 0.10-0.30.
 
 ## 8. S6 Reassemble, price, loop (p 0.840-1.000)
 
-Light returns, parts click home bottom-up, price and action hold, then the camera and watch return
-**exactly** to S1 t = 0 and LAPIS/LAZULI fade back in: **frame p = 1.0 equals frame p = 0.0**, so a
-recording loops.
+Light returns, parts click home bottom-up, the strap slides back in, price and action hold. **Visitors
+end there** (v2.7): live price + "Shop AARON" + full header, no LAPIS/LAZULI, no return. **`?record`**
+then crossfades the price block out while the camera and watch return **exactly** to S1 t = 0 and
+LAPIS/LAZULI fade back in: **frame p = 1.0 equals frame p = 0.0**, so a recording loops.
 
-| Property | t = 0 | t = 0.20 | t = 0.45 | t = 0.78 | t = 0.95 → 1.0 | Easing |
+| Property | t = 0 | t = 0.20 | t = 0.45 | t = 0.75 (v2.7; was 0.78) | t = 1.0, `?record` only (v2.7; was 0.95 → 1.0) | Easing |
 |---|---|---|---|---|---|---|
 | Camera position | (-104, 63.2, 154.8) (v2.6) | (0, 30, 240) | (0, 0, 300) | (0, 0, 300) | (0, 0, 340) = S1 | power2.inOut |
-| `watchRoot` position | (0, 0, 0) | (0, 0, 0) | (0, 0, 0) | (0, 0, 0) | (-3, 0, 0) = S1 | power2.inOut, t 0.78-0.95 |
+| `watchRoot` position | (0, 0, 0) | (0, 0, 0) | (0, 0, 0) | (0, 0, 0) | (-3, 0, 0) = S1 | power2.inOut, t 0.75-1.0 |
 | Camera target | (2.7, -5, 1.9) (v2.6) | (0, -10, 0) | (0, -18, 0): watch centre y 36% | (0, -18, 0) | (0, -6, 0) | |
-| Orientation (XYZ °) | (105, 0, 120) | (-60, 0, 30) | (8, -18, 0) | (8, -22, 0) (drift) | (9, -24, 0) | slerp power2.inOut |
+| Orientation (XYZ °) | (105, 0, 120) | (-60, 0, 30) | (8, -18, 0) | (8, -22, 0) (linear drift from t 0.45) | (9, -24, 0) | slerp power2.inOut |
 | Idle sway weight | 0 | 0 | 0.5 | 0.5 | 1 | power1.inOut |
 | Offsets | top parts +260, case/caseback -260 (world y, v2.6), movement +1/-1/-3/-6 | in flight | 0 | 0 | 0 | landing order below |
 | Steel tone (v2.6) | 0.55 | 1 (t 0-0.2) | 1 | 1 | 1 | power1.inOut |
+| Rotor/wheel speed, balance amplitude (v2.7) | 1 (S5) | 0 (t 0-0.2) | 0 | 0 | 0 | power1.inOut |
 | Strap | y -140, opacity 0 | same | y 0, opacity 1 (t 0.30-0.45) | same | same | power2.out |
-| Background | inner `#0b1330`, outer `#020309` | chalk: inner `#f4f6f9`, outer `#d3d9e6`, radius 75%, centre (50%, 36%) | same | same | centre (50%, 45%) = S1 | power1.inOut |
+| Background | inner `#0b1330`, outer `#020309` | chalk: inner `#f4f6f9`, outer `#d3d9e6`, radius 75%, centre (50%, 36%) | same | same | centre (50%, 45%) = S1 (t 0.75-1.0) | power1.inOut |
 | Particles | 1 | 0 (t 0-0.15) | 0 | 0 | 0 | |
-| Progress ring | hidden | hidden | hidden | hidden | base ring in t 0.80-0.95, arc opacity 0 (= S1 at p 0) | |
-| Env rotation y (v2.5) | 480° | 560° | 640° | 693° | 720° (= 0°) | linear, forward (v2.4: 270/300/330/350/360, same proportions) |
-| envMapIntensity / exposure | 0.35 / 0.9 | 1.0 / 1.0 | 1.05 / 1.0 | 1.05 / 1.0 | 1.0 / 1.0 | |
-| Key / rim lights | 0 / on | 1.1 / 0 | same | same | same | |
-| Bloom | S5 values | 0.25 / thr 0.92 | 0.25 | 0.25 | 0.25 / 0.92 | power1.inOut t 0-0.2 |
-| Vignette darkness | 0.6 | 0.3 | 0.25 | 0.25 | 0.25 | |
+| Progress ring | hidden | hidden | hidden | hidden | `?record`: base ring in t 0.80-0.95, arc opacity 0 (= S1 at p 0) | |
+| Env rotation y (v2.5) | 480° | 560° | 640° | 693° (at t 0.78) | 720° (= 0°) at t 0.95, both modes | linear, forward (v2.4: 270/300/330/350/360, same proportions) |
+| envMapIntensity / exposure | 0.35 / 0.9 | 1.0 / 1.0 | 1.05 / 1.0 | 1.05 / 1.0 | 1.0 / 1.0 (t 0.75-1.0, both modes) | power1.inOut |
+| Key / rim lights | 0 / on | 1.1 / 0 | same | same | same | power1.inOut |
+| Key light direction (v2.7, added) | (-20, 120, 60) (S4) | (-35, 60, 90) = S1 | same | same | same | power1.inOut |
+| Bloom | S5 values | 0.25 / thr 0.92 / smoothing 0.05 / radius 0.6 = S1 | 0.25 | 0.25 | 0.25 / 0.92 | power1.inOut t 0-0.2 |
+| Vignette darkness | 0.6 | 0.3 | 0.25 | 0.25 | 0.25 | power1.inOut |
 
-**Landing order** (each 0.12 of the section, power3.out; `crystal` back.out(1.4)): `caseback` 0.08,
-`rotor` 0.10, `bridges` 0.12, `gears` 0.14, `mainplate` 0.16, `case` 0.18, `dial` 0.22, `hands`
-0.25, `bezel` 0.28, `crystal` 0.31 (lands t 0.43).
+**Landing order** (each 0.12 of the section, power3.out): `caseback` 0.08, `rotor` 0.10, `bridges`
+0.12, `gears` 0.14, `mainplate` 0.16, `case` 0.18, `dial` 0.22, `hands` 0.25, `bezel` 0.28, `crystal`
+0.31 (lands t 0.43). Each outer part runs its S5 exit backwards (world-space ±260 and its S4 local
+offset, both → 0) and is opaque from the moment it starts, while still off-frame. **Crystal (v2.7):**
+power3.out t 0.31-0.39 to **6 mm** over its seat, then back.out(1.4) home over t 0.39-0.43: the
+"click" overshoots 0.42 mm (7.06% of 6), clear of the hands' cap 0.55 mm under the crystal.
 
-Hold framing (t 0.45-0.78, d 300, 5.02 CSS px/mm): watch with strap 61 mm → 306 CSS px, y 12%-60%.
+Hold framing (t 0.45-0.75, d 300, 5.02 CSS px/mm): watch with strap 61 mm → 306 CSS px, y 12%-60%
+(measured p 0.935: y 9.8-57.2%).
 
 **Text (S6)**
 
 | Element | Mode | Position | Size / colour | Behaviour |
 |---|---|---|---|---|
-| Price | both | x 50%, y 64% | 40 px wght 300 tabular `#10173a` | live `priceKobo` for `lapis-lazuli` ("₦485,000" in the seed); hidden if the API fails. In t 0.45-0.52, out t 0.74-0.80 |
-| Product line | visitors: link → `/watches/lapis-lazuli`; record: plain text | x 50%, y 69% | 16 px wght 400 `#566083` | "Lapis lazuli · 40 mm steel". In t 0.47-0.54, out t 0.74-0.80 |
-| CTA button | visitors | x 50%, y 75% (70.6-79.4%) | 56 px tall, 200 px wide, radius 28 px, bg `#10173a`, label 16 px wght 500 white; hover bg `#1d2f6f` | "Shop AARON" → `/watches`. In t 0.49-0.56 (opacity, scale 0.96→1), out t 0.74-0.80; pointer-events only while opacity > 0.5 |
-| URL line | `?record` | x 50%, y 75% | 36 px wght 300 `#1d2f6f` (x ≈ 20-80%) | "aaron.store" (placeholder; real domain later). In/out as the CTA |
-| Full header | visitors | top | existing Header | in t 0.50-0.58, stays |
-| `LAPIS`, `LAZULI` | both | as S1 t = 0 (same world positions) | as S1 | opacity 0→1 over t 0.84-0.95 and 0.86-0.97 (power2.out) |
-| Line | both | as S1 | as S1 | in t 0.90-0.98 |
-| Shop band | visitors, normal flow after the spacer (scrolls in with the footer) | — | price 32 px wght 300 + "Shop AARON" button (as CTA) on chalk, 50vh tall | always clickable; exists because the CTA leaves the screen for the loop |
+| Price | both | x 50%, y 64% | 40 px wght 300 tabular `#10173a` | live `priceKobo` for `lapis-lazuli` ("₦485,000" in the seed), fetched once, never cached; hidden if the API fails. In t 0.45-0.52. Out (`?record` only, v2.7) t 0.78-0.88, power2.in; visitors keep it |
+| Product line | visitors: link → `/watches/lapis-lazuli`; record: plain text | x 50%, y 69% | 16 px wght 400 `#566083` | "Lapis lazuli · 40 mm steel". In t 0.47-0.54, out as the price |
+| CTA button | visitors | x 50%, y 75% (70.6-79.4%) | 56 px tall, 200 px wide, radius 28 px, bg `#10173a`, label 16 px wght 500 white; hover bg `#1d2f6f` | "Shop AARON" → `/watches`. In t 0.49-0.56 (opacity, scale 0.96→1), stays (v2.7); pointer-events only while opacity > 0.5 |
+| "Link in bio" (v2.7; was the "aaron.store" URL line) | `?record` | x 50%, y 75% | 36 px wght 300 `#1d2f6f` | In as the CTA; out as the price |
+| Full header | visitors | top | existing Header (replaces the minimal one, which fades out) | in t 0.50-0.58, stays |
+| `LAPIS`, `LAZULI` | `?record` only (v2.7) | as S1 t = 0 (same world positions) | as S1 | opacity 0→1 over t **0.865-0.97** and **0.89-0.98** (power2.out; v2.6: 0.84-0.95, 0.86-0.97). Each stays < 0.4 until the settling camera has moved it out of the zones (LAPIS ink top ≥ 8% from t ≈ 0.877, LAZULI x1 ≤ 85% from t ≈ 0.902); LAZULI starts only once the price block has gone (they share the y 60-80% band) |
+| Line | `?record` only | as S1 | as S1 | in t 0.90-0.98 |
+
+v2.7: no shop band. Visitors keep the CTA on screen at the end, so the band it stood in for is gone; the
+footer follows the spacer as on every page.
 
 ---
 
@@ -621,7 +667,7 @@ Steps p 0, 0.1 … 1.0 plus two extra holds: **0.64** (S4 full explode) and **0.
 | 0.8 | S5 t 0.778 | dark, rotor over bridges, vortex, counter ≈ 22,900 |
 | 0.9 | S6 t 0.375 | light back, dial/hands landing |
 | 0.935 | S6 t 0.594 | assembled, price + CTA (or aaron.store) |
-| 1.0 | S6 t 1 | **identical to p 0.0** (loop) |
+| 1.0 | S6 t 1 | `?record`: **identical to p 0.0** (loop; at the same frozen clock only grain differs). Visitors: the price hold |
 
 Each frame's JSON (camera, part offsets, `renderer.info`) is compared with these tables.
 
@@ -635,6 +681,13 @@ Each frame's JSON (camera, part offsets, `renderer.info`) is compared with these
   frame, screenshot PNG. `ramp` = the same 10% ease-in/ease-out as `autoplay`. No real-time
   playback, so the machine's speed can't drop frames.
 - `--from`/`--to` pick sections (1-based) for short clips, e.g. `--seconds 12 --from 4 --to 4`.
+- **Loop clock (v2.7).** A full run (S1 to the end) ends on p 1 = p 0, but the scene clock has moved on
+  by (N - 1) / fps. Two things read the clock at p 0: the S1 word intro and the idle sway (§3). So a
+  full run freezes `start + i / fps`, where `start` is the first time after the intro (1.05 s) at
+  which the sway is the same on the first and last frame: **14.258333 s** for 30 s × 60 fps (yaw
+  -7.07°, pitch +1.14° on both; mismatch 5e-14°). The sway turns round at the loop point (as at
+  any swing's end), and the last frame repeats the first. Clips (`--from`/`--to`) start at 0 with the
+  intro; `--start-time` overrides. The full recording therefore no longer shows the word intro (§1.9).
 - Output: `recordings/<name>/frames/00000.png …`, then ffmpeg:
   `-framerate 60 -i frames/%05d.png -c:v libx264 -preset slow -crf 14 -pix_fmt yuv420p
   -movflags +faststart <name>.mp4`. If ffmpeg is missing, the frames are kept and the command is
@@ -646,9 +699,10 @@ Each frame's JSON (camera, part offsets, `renderer.info`) is compared with these
 
 1. ~~Edit 5 says "6 labels" but lists 7 names.~~ Settled in v2.5: 5 labels (Crystal, Dial · Lapis,
    Case, Movement, Rotor).
-2. "aaron.store" is a placeholder until you have the real domain.
-3. Visitors lose the S6 CTA during the loop return, so v2 adds an in-flow shop band after the
-   spacer (§8). Say if you'd rather the visitor version skip the loop and keep the CTA.
+2. ~~"aaron.store" is a placeholder until you have the real domain.~~ v2.7: `?record` says "Link in
+   bio".
+3. ~~Visitors lose the S6 CTA during the loop return.~~ v2.7: visitors skip the return and keep the
+   CTA, so there is no shop band.
 4. (v2.5) Crystal at the S4 hold: mean ΔE 9.0 over its footprint (with vs without it) against the
    target 10; it reads as a disc with a frosted rim over the bezel ring. Variants
    tried: blue body tint (no effect over the background, which is composited where the scene is

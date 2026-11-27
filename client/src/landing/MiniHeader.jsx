@@ -1,4 +1,7 @@
 // The minimal transparent header visitors see on the landing page (§3), below TikTok's top 8%.
+// In S6 the full header replaces it (§8): it fades out as that one fades in.
+import { useEffect, useRef } from 'react';
+import gsap from 'gsap';
 import { Link } from 'react-router-dom';
 import { useBag } from '../lib/bag.jsx';
 
@@ -15,11 +18,24 @@ function BagIcon() {
   );
 }
 
-export function MiniHeader() {
+export function MiniHeader({ rig }) {
   const { items } = useBag();
   const count = items.reduce((sum, item) => sum + item.quantity, 0);
+  const header = useRef(null);
+
+  useEffect(() => {
+    const update = () => {
+      const shown = 1 - rig.finale.header;
+      header.current.style.opacity = String(shown);
+      header.current.style.visibility = shown > 0 ? 'visible' : 'hidden';
+    };
+    gsap.ticker.add(update);
+    update();
+    return () => gsap.ticker.remove(update);
+  }, [rig]);
+
   return (
-    <header className="mini-header">
+    <header className="mini-header" ref={header}>
       <Link to="/" className="mini-header-brand">
         AARON
       </Link>

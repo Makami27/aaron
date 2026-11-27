@@ -27,6 +27,7 @@ import {
 } from './lib/browser.mjs';
 import {
   EXIT_PASS,
+  LAND_PASS,
   SAFE_ZONES,
   ZONE_RULES,
   focalRanges,
@@ -86,10 +87,15 @@ function zoneSubjects(dump, progress) {
     }
   }
   // v2.6: S5's outer parts may pass through the zones while they leave (S5 t 0-0.3).
+  // v2.7: and S6's, while each flies home (the dial lands through the top).
   const isExiting = (name) =>
-    EXIT_PASS.parts.includes(name) &&
-    progress >= EXIT_PASS.from - EPSILON &&
-    progress <= EXIT_PASS.to + EPSILON;
+    (EXIT_PASS.parts.includes(name) &&
+      progress >= EXIT_PASS.from - EPSILON &&
+      progress <= EXIT_PASS.to + EPSILON) ||
+    LAND_PASS.some(
+      ({ part, from, to }) =>
+        part === name && progress >= from - EPSILON && progress <= to + EPSILON,
+    );
   const parts = [
     ...ZONE_RULES.alwaysParts
       .filter((name) => !isExiting(name))
@@ -195,7 +201,13 @@ async function captureViewport(browser, name, viewport) {
     sceneTime: Number(options.time),
     sections: await page.evaluate(() => window.__aaron.sections()),
     zoneCheck: checksZones
-      ? { safeRect: SAFE_RECT, rules: ZONE_RULES, focal: FOCAL, exitPass: EXIT_PASS }
+      ? {
+          safeRect: SAFE_RECT,
+          rules: ZONE_RULES,
+          focal: FOCAL,
+          exitPass: EXIT_PASS,
+          landPass: LAND_PASS,
+        }
       : null,
     frames,
     autoplay,

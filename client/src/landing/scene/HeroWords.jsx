@@ -59,7 +59,7 @@ function Word({ rig, word, aspect, skipIntro }) {
       place.capCentre.y - place.capHeight / 2 - (1 - intro) * place.rise,
       word.z,
     );
-    mesh.fillOpacity = intro * rig.text.words;
+    mesh.fillOpacity = intro * rig.text[word.name];
     mesh.visible = mesh.fillOpacity > 0.001;
     if (!(mesh.color instanceof THREE.Color)) mesh.color = new THREE.Color();
     toSceneColour(lapisDisplay, rig.light.exposure, mesh.color);

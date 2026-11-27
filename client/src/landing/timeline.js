@@ -5,7 +5,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { quaternionFromDegrees } from './rig.js';
 import * as THREE from 'three';
-import { S1, S2, S3, S4, S5, SECTIONS, at } from './storyboard.js';
+import { S1, S2, S3, S4, S5, S6, SECTIONS, at } from './storyboard.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -89,7 +89,8 @@ function addS1(timeline, rig) {
       at('s1', to),
       'power2.in',
     );
-  fadeOut('words', S1.wordsOut);
+  fadeOut('lapis', S1.wordsOut);
+  fadeOut('lazuli', S1.wordsOut);
   fadeOut('line', S1.lineOut);
   fadeOut('cue', S1.cueOut);
 }
@@ -493,7 +494,160 @@ function addS5(timeline, rig) {
   tween(text.counter, { value: 0 }, { value: counter.value }, ...counter.count, 'none');
 }
 
-export function buildTimeline(rig) {
+// S6 (§8, v2.7): the light comes back, the parts land bottom-up (the crystal last, with a click),
+// the strap slides back in, then price + action. Visitors end on that hold. ?record crossfades the
+// price block out while the watch settles into S1 t = 0 and LAPIS/LAZULI return: p 1 = p 0.
+function addS6(timeline, rig, { isRecordMode }) {
+  const p = (t) => at('s6', t);
+  const tween = (target, from, to, start, end, ease) =>
+    addTween(timeline, target, from, to, p(start), p(end), ease);
+
+  // Pose: power2.inOut per leg, the hold drift linear; the settle leg is ?record only.
+  const keys = S6.keys.filter((key) => isRecordMode || !key.settle);
+  keys.slice(1).forEach((to, i) => {
+    const from = keys[i];
+    const ease = to.drift ? 'none' : 'power2.inOut';
+    const leg = (target, a, b) => tween(target, xyz(a), xyz(b), from.t, to.t, ease);
+    leg(rig.camera.position, from.cameraPosition, to.cameraPosition);
+    leg(rig.camera.target, from.cameraTarget, to.cameraTarget);
+    leg(rig.watch.position, from.watchPosition, to.watchPosition);
+    addTurn(timeline, rig, from.orientation, to.orientation, p(from.t), p(to.t), ease);
+    tween(
+      rig.watch,
+      { idleWeight: from.idleWeight },
+      { idleWeight: to.idleWeight },
+      from.t,
+      to.t,
+      'power1.inOut',
+    );
+  });
+  const settleFrom = keys.find((key) => key.drift).t;
+
+  // Forward to 720° (= 0°), linear per leg.
+  S6.envRotationY.slice(1).forEach(([t, degrees], i) => {
+    const [fromT, fromDegrees] = S6.envRotationY[i];
+    tween(rig.light, { envRotationY: fromDegrees }, { envRotationY: degrees }, fromT, t, 'none');
+  });
+
+  // Light, post and the movement's motion: each key names only what changes at it.
+  const LIGHT = ['envIntensity', 'exposure', 'key', 'warm', 'cool', 'steel'];
+  const POST = ['bloom', 'threshold', 'smoothing', 'radius', 'vignette'];
+  let values = {};
+  const lightKeys = S6.lightKeys.map((key) => {
+    values = { ...values, ...key };
+    return { ...values, changes: Object.keys(key) };
+  });
+  lightKeys.slice(1).forEach((to, i) => {
+    const from = lightKeys[i];
+    const changing = (names) => names.filter((name) => to.changes.includes(name));
+    const step = (target, names) =>
+      names.length > 0 &&
+      tween(target, pick(from, names), pick(to, names), from.t, to.t, 'power1.inOut');
+    step(rig.light, changing(LIGHT));
+    step(rig.post, changing(POST));
+    step(rig.movement, changing(['motion']));
+  });
+  tween(
+    rig.light.keyPosition,
+    xyz(S4.keyPosition),
+    xyz(S6.keyPosition),
+    0,
+    lightKeys[1].t,
+    'power1.inOut',
+  );
+
+  const { background } = S6;
+  const [chalkFrom, chalkTo] = background.toChalk;
+  const chalk = (target, from, to) => tween(target, from, to, chalkFrom, chalkTo, 'power1.inOut');
+  chalk(rig.background.inner, rgb(S5.background.inner), rgb(background.inner));
+  chalk(rig.background.outer, rgb(S5.background.outer), rgb(background.outer));
+  chalk(rig.background, { radius: S5.background.radius }, { radius: background.radius });
+  const [cx, cy] = background.centre;
+  chalk(
+    rig.background.centre,
+    { x: S5.background.centre[0], y: S5.background.centre[1] },
+    { x: cx, y: cy },
+  );
+
+  tween(rig.particles, { opacity: 1 }, { opacity: 0 }, ...S6.particlesOut, 'none');
+
+  // The strap slides back up (world space) and fades in.
+  const [strapFrom, strapTo] = S6.strap.in;
+  tween(rig.strap.offset, { y: S4.strap.drop }, { y: 0 }, strapFrom, strapTo, 'power2.out');
+  tween(rig.strap, { opacity: 0 }, { opacity: 1 }, strapFrom, strapTo, 'power2.out');
+
+  // Landing: each part from where S5 left it (outer parts off-frame, the movement closed up)
+  // home, power3.out. The crystal stops `hover` mm over the bezel, then clicks home.
+  for (const [name, start] of S6.landing) {
+    const isCrystal = name === 'crystal';
+    const [from, end] = isCrystal ? S6.crystal.approach : [start, start + S6.flight];
+    const fromZ = S5.movement.offsets[name] ?? S4.offsets[name];
+    const toZ = isCrystal ? S6.crystal.hover : 0;
+    const part = rig.explode[name];
+    const flight = { k: 0 };
+    timeline.fromTo(
+      flight,
+      { k: 0 },
+      {
+        k: 1,
+        ease: 'power3.out',
+        duration: p(end) - p(from),
+        immediateRender: false,
+        onUpdate: () => {
+          rig.land[name] = flight.k;
+          part.z = toZ + (fromZ - toZ) * (1 - flight.k);
+        },
+      },
+      p(from),
+    );
+  }
+  const { crystal } = S6;
+  tween(rig.explode.crystal, { z: crystal.hover }, { z: 0 }, ...crystal.click, crystal.clickEase);
+
+  // Price, product line and action (visitors: "Shop AARON"; ?record: "Link in bio").
+  const { finale } = rig;
+  const rise = S6.rise;
+  const show = (target, [start, end]) =>
+    tween(target, { opacity: 0, y: rise }, { opacity: 1, y: 0 }, start, end, 'power2.out');
+  show(finale.price, S6.priceIn);
+  show(finale.product, S6.productIn);
+  tween(
+    finale.action,
+    { opacity: 0, scale: 0.96 },
+    { opacity: 1, scale: 1 },
+    ...S6.actionIn,
+    'power2.out',
+  );
+
+  if (!isRecordMode) {
+    tween(finale, { header: 0 }, { header: 1 }, ...S6.headerIn, 'power1.inOut');
+    return;
+  }
+
+  // ?record: the price block leaves, the S1 ring, words and line return, and the background
+  // centre goes back to S1's, all while the pose settles (keys above).
+  const [outFrom, outTo] = S6.finaleOut;
+  for (const target of [finale.price, finale.product]) {
+    tween(target, { opacity: 1, y: 0 }, { opacity: 0, y: -rise }, outFrom, outTo, 'power2.in');
+  }
+  tween(finale.action, { opacity: 1 }, { opacity: 0 }, outFrom, outTo, 'power2.in');
+  tween(
+    rig.background.centre,
+    { x: cx, y: cy },
+    { x: S1.background.centre[0], y: S1.background.centre[1] },
+    settleFrom,
+    1,
+    'power1.inOut',
+  );
+  timeline.set(rig.ring, { arcOpacity: 0 }, p(0));
+  tween(rig.ring, { opacity: 0 }, { opacity: 1 }, ...S6.ringIn, 'power1.inOut');
+  for (const [name, range] of Object.entries(S6.wordsIn)) {
+    tween(rig.text, { [name]: 0 }, { [name]: 1 }, ...range, 'power2.out');
+  }
+  tween(rig.text, { line: 0 }, { line: 1 }, ...S6.lineIn, 'power2.out');
+}
+
+export function buildTimeline(rig, { isRecordMode = false } = {}) {
   const timeline = gsap.timeline({ paused: true, defaults: { ease: 'none' } });
   for (const section of SECTIONS) timeline.addLabel(section.name, section.start);
   addS1(timeline, rig);
@@ -501,7 +655,7 @@ export function buildTimeline(rig) {
   addS3(timeline, rig);
   addS4(timeline, rig);
   addS5(timeline, rig);
-  // S6 adds its tweens here.
+  addS6(timeline, rig, { isRecordMode });
   timeline.set({}, {}, 1); // keeps the duration at exactly 1
   return timeline;
 }

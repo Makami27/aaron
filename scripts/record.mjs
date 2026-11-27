@@ -5,13 +5,20 @@
 //
 // Needs the Vite dev server: npm run dev:client
 // Usage: node scripts/record.mjs [--seconds 30] [--fps 60] [--from 1] [--to 6] [--name full]
-//          [--url http://localhost:5173/] [--out recordings]
+//          [--url http://localhost:5173/] [--out recordings] [--start-time <s>]
 //   Short clip of the exploded view: node scripts/record.mjs --seconds 12 --from 4 --to 4 --name s4
+//
+// A full run (S1 to the end) is a loop (STORYBOARD §8, v2.7): its last frame (p 1) must equal its
+// first (p 0). p 1 renders exactly p 0 at the same scene clock, but the clock moves on by
+// (frames - 1) / fps over the video, and two things read it at p 0: the S1 word intro and the idle
+// sway (§3). So the clock starts after the intro, at the time where the sway (yaw 9 s, pitch 13 s
+// periods) is the same on the first and the last frame. Clips start at 0, with the intro.
 import { spawnSync } from 'node:child_process';
 import { mkdir, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { PORTRAIT, landingUrl, openChrome, openLanding } from './lib/browser.mjs';
+import { S1 } from '../client/src/landing/storyboard.js';
 
 const { values: options } = parseArgs({
   options: {
@@ -23,8 +30,42 @@ const { values: options } = parseArgs({
     to: { type: 'string' },
     name: { type: 'string' },
     ready: { type: 'string', default: '30000' },
+    'start-time': { type: 'string' },
   },
 });
+
+// The S1 idle sway in degrees (Watch.jsx), at weight 1.
+function sway(seconds) {
+  const { yawDegrees, yawPeriod, pitchDegrees, pitchPeriod } = S1.idle;
+  return [
+    yawDegrees * Math.sin((2 * Math.PI * seconds) / yawPeriod),
+    pitchDegrees * Math.sin((2 * Math.PI * seconds) / pitchPeriod),
+  ];
+}
+
+// The first clock time after the word intro where the sway matches `span` seconds later.
+function loopStartTime(span) {
+  const introEnd = Math.max(...S1.words.map((word) => word.delay)) + S1.wordIntro.seconds;
+  const repeat = S1.idle.yawPeriod * S1.idle.pitchPeriod; // the sway pattern repeats after this
+  const mismatch = (t) => {
+    const [a, b] = [sway(t), sway(t + span)];
+    return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
+  };
+  let best = introEnd;
+  for (let t = introEnd; t < introEnd + repeat; t += 0.0005) {
+    if (mismatch(t) < mismatch(best)) best = t;
+  }
+  // Golden-section refinement around the grid minimum.
+  let [lo, hi] = [best - 0.0005, best + 0.0005];
+  for (let i = 0; i < 60; i++) {
+    const m1 = hi - (hi - lo) / 1.618;
+    const m2 = lo + (hi - lo) / 1.618;
+    if (mismatch(m1) < mismatch(m2)) hi = m2;
+    else lo = m1;
+  }
+  const time = (lo + hi) / 2;
+  return { time, mismatchDegrees: mismatch(time) };
+}
 
 const SCREENSHOT_TIMEOUT_MS = 120_000;
 const fps = Number(options.fps);
@@ -71,6 +112,16 @@ try {
     ([a, b]) => window.__aaron.range(a, b),
     [fromSection, toSection],
   );
+  const isLoop = from === 0 && to === 1;
+  let startTime = 0;
+  if (options['start-time'] !== undefined) startTime = Number(options['start-time']);
+  else if (isLoop && frameCount > 1) {
+    const loop = loopStartTime((frameCount - 1) / fps);
+    startTime = loop.time;
+    console.log(
+      `Loop: scene clock starts at ${startTime.toFixed(6)} s (sway mismatch first/last frame ${loop.mismatchDegrees.toExponential(2)}°)`,
+    );
+  }
   console.log(`Recording ${frameCount} frames, progress ${from} → ${to}, into ${framesDir}`);
   const startedAt = Date.now();
 
@@ -81,7 +132,7 @@ try {
         window.__aaron.freezeTime(time);
         await window.__aaron.setProgress(from + (to - from) * window.__aaron.ramp(f));
       },
-      { time: i / fps, f, from, to },
+      { time: startTime + i / fps, f, from, to },
     );
     // Nothing here is real time, so a slow frame on a busy machine just waits (2 min, then one
     // retry) instead of aborting a 20-minute recording.

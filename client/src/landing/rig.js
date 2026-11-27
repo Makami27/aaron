@@ -2,7 +2,7 @@
 // it every frame in useFrame and the overlay reads it on the GSAP ticker. Nothing here goes through
 // React state, so scrolling never re-renders React.
 import * as THREE from 'three';
-import { S1, S2, S3, S4 } from './storyboard.js';
+import { S1, S2, S3, S4, S6 } from './storyboard.js';
 
 const DEG = Math.PI / 180;
 
@@ -55,8 +55,9 @@ export function createRig() {
       vignette: S1.vignette.darkness,
     },
     ring: { opacity: 1, arcOpacity: 1 },
-    // Scroll-driven visibility (1 = shown). The S1 intro (time-driven) multiplies on top.
-    text: { words: 1, line: 1, cue: 1 },
+    // Scroll-driven visibility (1 = shown). The S1 intro (time-driven) multiplies on top. Each word
+    // has its own, because S6 brings them back at different times.
+    text: { lapis: 1, lazuli: 1, line: 1, cue: 1 },
     // S2 copy blocks (§4): opacity and vertical offset in CSS px.
     copy: S2.copy.map(() => ({ opacity: 0, y: S2.copyRise })),
     // S3 (§5): the giant vertical AARON. `y` = ink centre, as a share of the viewport height at the
@@ -76,6 +77,15 @@ export function createRig() {
       title: { opacity: 0, y: S2.copyRise },
       counter: { opacity: 0, y: S2.copyRise, value: 0 },
       spec: { opacity: 0, y: S2.copyRise },
+    },
+    // S6 (§8): how far each outer part is on its way home (0 = still where S5 left it, 1 = home).
+    land: Object.fromEntries(S6.landing.map(([name]) => [name, 0])),
+    // S6 DOM: price, product line, action (CTA or "Link in bio"), and the visitors' full header.
+    finale: {
+      price: { opacity: 0, y: S6.rise },
+      product: { opacity: 0, y: S6.rise },
+      action: { opacity: 0, y: S6.rise, scale: 0.96 },
+      header: 0,
     },
   };
 }

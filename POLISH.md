@@ -18,6 +18,7 @@ proof. Positions are % of the 360x640 @3x frame (x from the left, y from the top
 | 10 | S5, p ≈ 0.71-0.84 | both | Steel plates (mainplate, bridges) look flat | open |
 | 11 | S5, p ≈ 0.68-0.84 | both | Particle vortex may only drift, not visibly swirl | open: check in the 30 s recording |
 | 12 | S5, p ≈ 0.71-0.84 | both | Counter may be ~15% too big | open |
+| 13 | S6 landing, p ≈ 0.86-0.884 | both | The mainplate's dial side reads as a flat white disc until the dial lands (steel back at tone 1 under full light; cf. 10) | open |
 
 ## 1. Crown face is a flat white disc at p 0.25
 
@@ -162,4 +163,14 @@ proof. Positions are % of the 360x640 @3x frame (x from the left, y from the top
 - Proposal: number 54 px CSS (≈ -15%); the unit line stays 16 px (the body minimum). Check the
   counter block still sits clear of the movement and the bottom zone at p 0.8.
 - Done when: at p 0.8 the counter reads as a supporting number, not a second headline.
+
+## 13. Mainplate reads flat white while S6 reassembles
+
+- Where: S6 t ≈ 0.13-0.28 (p 0.86-0.884, `captures/s6/1080x1920/p0.864.png`, `p0.876.png`). The light and
+  the steel tone are back to S1 values by t 0.2, the head faces the camera dial-up, and the mainplate's
+  dial side (screws and all) mirrors the top softbox until the dial covers it at t ≈ 0.3.
+- Options: a) keep the steel tone at 0.55 until the dial lands (t 0.34) instead of t 0.2 (changes the
+  user's "steel tone returns to 1 over t 0–0.2"); b) a few degrees more env rotation in t 0.1-0.3;
+  c) leave it: it lasts about a second of the 30 s video.
+- Done when: p 0.876 shows the mainplate with a visible gradient, and S6 t 0.2 still matches the brief.
 

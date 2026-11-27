@@ -6,6 +6,7 @@ import gsap from 'gsap';
 import { useLocation } from 'react-router-dom';
 import { CopyBlocks } from './CopyBlocks.jsx';
 import { ExplodeLabels } from './ExplodeLabels.jsx';
+import { Finale } from './Finale.jsx';
 import { Loader } from './Loader.jsx';
 import { MiniHeader } from './MiniHeader.jsx';
 import { MovementCopy } from './MovementCopy.jsx';
@@ -86,7 +87,7 @@ export function Landing() {
   const { isRecordMode, isFullQuality, prefersStill } = useModes();
   const quality = isFullQuality ? QUALITY.full : QUALITY.live;
   const rig = useMemo(createRig, []);
-  const timeline = useMemo(() => buildTimeline(rig), [rig]);
+  const timeline = useMemo(() => buildTimeline(rig, { isRecordMode }), [rig, isRecordMode]);
   const spacer = useRef(null);
   const fade = useRef(null);
   const refs = useMemo(() => ({ line: { current: null }, cue: { current: null } }), []);
@@ -151,7 +152,8 @@ export function Landing() {
   useEffect(() => {
     // Ready for capture = scene compiled and the scene clock running (loader gone for visitors).
     window.__aaron?.register({
-      isReady: () => rig.isReady === true && rig.startedAt !== null,
+      // …and the S6 price either loaded or given up on, so a capture never catches it mid-fetch.
+      isReady: () => rig.isReady === true && rig.startedAt !== null && rig.price === 'settled',
       quality: quality.name,
     });
   }, [rig, quality]);
@@ -171,7 +173,7 @@ export function Landing() {
       </div>
       <div className="landing-fade" ref={fade} aria-hidden="true" />
 
-      {!isRecordMode && <MiniHeader />}
+      {!isRecordMode && <MiniHeader rig={rig} />}
       <div className="landing-overlay">
         <h1 className="visually-hidden">Lapis lazuli, by AARON</h1>
         <p className="landing-line" ref={(element) => (refs.line.current = element)}>
@@ -180,6 +182,7 @@ export function Landing() {
         <CopyBlocks rig={rig} isRecordMode={isRecordMode} />
         <ExplodeLabels labels={labels} />
         <MovementCopy rig={rig} isRecordMode={isRecordMode} isStill={prefersStill} />
+        <Finale rig={rig} isRecordMode={isRecordMode} />
         {!isRecordMode && (
           <div className="landing-cue" ref={(element) => (refs.cue.current = element)}>
             <span className="landing-cue-line" />
