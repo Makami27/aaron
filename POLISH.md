@@ -1,7 +1,7 @@
 # AARON landing page: polish list
 
-Small visual fixes found in review. They don't block the section they belong to (S2, S3 and S4 were accepted at
-`2121daf`, `709f375` and `a3df3ca`); each needs its STORYBOARD number (if any) agreed before it is built, then a capture as
+Small visual fixes found in review. They don't block the section they belong to (S2-S5 were accepted at
+`2121daf`, `709f375`, `a3df3ca` and `a1835f3`); each needs its STORYBOARD number (if any) agreed before it is built, then a capture as
 proof. Positions are % of the 360x640 @3x frame (x from the left, y from the top).
 
 | # | Section, p | Mode | Problem | Status |
@@ -15,6 +15,9 @@ proof. Positions are % of the 360x640 @3x frame (x from the left, y from the top
 | 7 | S4 hold, p ≈ 0.6-0.66 | both | Mainplate still partly inside the case ring | open: if there's time |
 | 8 | S5, p ≈ 0.71-0.84 | visitors only | Spec line sits on the counter's unit line | open |
 | 9 | S5, p ≈ 0.70-0.84 | visitors only | Header wordmark overlaps the S5 title | open |
+| 10 | S5, p ≈ 0.71-0.84 | both | Steel plates (mainplate, bridges) look flat | open |
+| 11 | S5, p ≈ 0.68-0.84 | both | Particle vortex may only drift, not visibly swirl | open: check in the 30 s recording |
+| 12 | S5, p ≈ 0.71-0.84 | both | Counter may be ~15% too big | open |
 
 ## 1. Crown face is a flat white disc at p 0.25
 
@@ -131,3 +134,32 @@ proof. Positions are % of the 360x640 @3x frame (x from the left, y from the top
   ≈ 21.7% at p 0.8); c) header text switches to chalk in S5. STORYBOARD §7/§1.9: agree first.
 - Done when: a visitor capture at p 0.75 and p 0.8 shows no header text over the title, in
   portrait and desktop.
+
+## 10. S5 steel plates look flat
+
+- Now (`a1835f3`, v2.6): `mainplate` and `bridges` are plain steel (`#cfd3d8`, roughness 0.45 /
+  0.28) with S5's steel tone at 0.55, so in the dark they read as flat grey shapes.
+- Proposal: a subtle perlage normal map on the mainplate (overlapping circular graining, ~1.5 mm
+  spots) and Côtes de Genève stripes on the bridges (parallel waves, ~1.2 mm pitch), both as
+  normal maps generated in `tools/assets/watch.js` like the rotor's côtes. Normal strength low
+  (≈ 0.3) so they catch the rim lights without noise at phone size.
+- Done when: at p 0.8 (`?record`, 1080x1920) both finishes are visible as a light pattern on the
+  plates, with no moiré, and live fps over S5 doesn't drop.
+
+## 11. Check the particle vortex visibly swirls in the recording
+
+- Now: 9,000 points; angle = base + 0.12 rad/s × clock + 2.4 rad × S5 t. In the 30 s cut S5 lasts
+  ≈ 5.4 s, so the vortex turns ≈ 3.05 rad (≈ 175°): about 0.56 rad/s, ≈ 14 mm/s at the densest
+  radius (25 mm). Stills can't show whether that reads as a swirl or a drift.
+- Check: watch S5 in the full 30 s recording (after S6), at phone size.
+- If it only drifts: raise `radiansPerSection` 2.4 → 4 (≈ 0.86 rad/s in the cut) and/or
+  `radiansPerSecond` 0.12 → 0.3; keep the rise at 6 mm/s so it still reads as dust, not a tornado.
+- Done when: the swirl direction is obvious within ~1 s of S5 in the recording.
+
+## 12. S5 counter maybe ~15% smaller
+
+- Now: number 64 px CSS (192 px at 1080), weight 200, pyrite; unit line "vph · 4 Hz" 16 px.
+- Proposal: number 54 px CSS (≈ -15%); the unit line stays 16 px (the body minimum). Check the
+  counter block still sits clear of the movement and the bottom zone at p 0.8.
+- Done when: at p 0.8 the counter reads as a supporting number, not a second headline.
+
