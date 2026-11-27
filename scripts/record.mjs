@@ -26,6 +26,7 @@ const { values: options } = parseArgs({
   },
 });
 
+const SCREENSHOT_TIMEOUT_MS = 120_000;
 const fps = Number(options.fps);
 const frameCount = Math.round(Number(options.seconds) * fps);
 const fromSection = Number(options.from);
@@ -82,7 +83,15 @@ try {
       },
       { time: i / fps, f, from, to },
     );
-    await page.screenshot({ path: resolve(framesDir, `${String(i).padStart(5, '0')}.png`) });
+    // Nothing here is real time, so a slow frame on a busy machine just waits (2 min, then one
+    // retry) instead of aborting a 20-minute recording.
+    const path = resolve(framesDir, `${String(i).padStart(5, '0')}.png`);
+    try {
+      await page.screenshot({ path, timeout: SCREENSHOT_TIMEOUT_MS });
+    } catch (error) {
+      console.warn(`frame ${i}: ${error.message.split('\n')[0]}; retrying once`);
+      await page.screenshot({ path, timeout: SCREENSHOT_TIMEOUT_MS });
+    }
     if (i % fps === 0) {
       const seconds = ((Date.now() - startedAt) / 1000).toFixed(0);
       console.log(`frame ${i}/${frameCount} (${seconds} s so far)`);
