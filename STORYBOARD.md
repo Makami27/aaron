@@ -1,6 +1,6 @@
 # AARON landing page: storyboard
 
-Status: **v2.4** (27 Nov 2026): v2 as approved with the edits in §0.2, plus the S1 framing fix in §0.3, the S2 Bezel/copy fix in §0.4, the safe-zone rules + S2 fixes in §0.5 and the S3 copy/type fix in §0.6. Every number here is meant to be
+Status: **v2.5** (27 Nov 2026): v2 as approved with the edits in §0.2, plus the S1 framing fix in §0.3, the S2 Bezel/copy fix in §0.4, the safe-zone rules + S2 fixes in §0.5, the S3 copy/type fix in §0.6 and the S4 model/explode decisions in §0.7. Every number here is meant to be
 built exactly. If a capture shows a number is wrong, change it here first (with the reason), then
 in code.
 
@@ -114,6 +114,20 @@ The ink of "AARON" is 4.779 cap heights long (troika, letter-spacing -0.01 em). 
 the cap height. The word's centre sits 2% below the ring's (y 46.9%); the closest gap between the
 copy box and the word is 1.0% (≈ 10 CSS px between inks) at t 0.75, as the camera dolly grows it.
 
+### 0.7 v2.5: the landing model and S4 (from the model review, 27 Nov 2026)
+
+Review stills of the new model (movement + caseback, `tools/assets/watch.js` `buildLandingWatch`)
+at 1080x1920 showed five things; decisions approved 27 Nov 2026. ΔE = CIE76 between a part's mean
+colour and the background around it, at the S4 hold (1080x1920, `scripts/review-model.mjs`).
+
+| # | Finding | Decision (v2.5) | Measured after |
+|---|---|---|---|
+| 1 | The shop model's crystal dome faces into the watch, so it never drew from the front: S1-S3 had no glass | Landing crystal ON, as a solid lens with an anti-reflective face (specular 0.35, colour `#8fa2ff`, no clearcoat), a §1.7 sapphire bevel and a frosted 1 mm edge that sits inside the bezel when assembled (§1.7) | p 0.2 Bezel: the crystal lightens the dial by L* 1.7 on average (10.9% of its pixels by > 10); dial centre rgb 121,128,159 → 122,129,167. S4 hold: the crystal changes its footprint by mean ΔE 9.0 (target ≥ 10: see §14) |
+| 2 | §6 env 185° → 210° mirrors the top softbox in every up-facing steel face: mainplate ΔE 2.9, caseback 8.3, bridges 9.3, hands 10.6 | S4 env rotates **forward** 175° → 420° (= 60°); S5 and S6 continue forward (§7, §8) | p 0.66: bezel 29.1, hands 17.2, case 42.2, mainplate 21.5, bridges 48.1, caseback 26.7 (all steel ≥ 15); dial 73.4, gears 61.0, rotor 62.6 |
+| 3 | Hands → Dial and Rotor → Caseback labels 38 / 32 px apart (12 mm, not 24) | Labels: Crystal, Dial · Lapis, Case, Movement, Rotor (no Hands, no Caseback) | gaps 102 / 78 / 74 / 67 px at p 0.66 (99 / 76 / 72 / 65 at p 0.64) |
+| 4 | Movement layers and hands didn't separate | New offsets (§2): hands 4 mm under the bezel (inside its ring, clear of the dial), crystal 9 mm over it (not over the hands, which it dulled to ΔE 12); the room goes to the movement | stack y 9.9-76.8%; mainplate clear of the case (visible 57%), gears 98% visible, bridges 82% |
+| 5 | The caseback under z -4.6 makes the watch 10.95 mm, not 9.6 | S3 fact → "11 mm, crystal to caseback" | — |
+
 ---
 
 ## 1. Global rules
@@ -196,7 +210,11 @@ clock: `window.__aaron.frozenTime` when set (capture, record), otherwise the R3F
 - Post: Bloom (mipmapBlur), Vignette, Noise (grain, opacity 0.03 always: dithers gradients against
   TikTok banding). **Bloom intensity ≤ 0.25 everywhere except S5.**
 - Materials: crystal + caseback = `MeshPhysicalMaterial` `transmission 1`, `thickness 1.2`,
-  `ior 1.77`, `roughness 0.02`, `clearcoat 1`, `clearcoatRoughness 0.02`. Rotor = gold `#d9ac5e`,
+  `ior 1.77`, `roughness 0.02`, `clearcoat 1`, `clearcoatRoughness 0.02`. **v2.5 crystal**: a solid
+  lens (dome z 4.95 at the centre, underside 4.6, clear of the hands' cap at 4.05); the face is
+  anti-reflective: as above but no clearcoat, `specularIntensity 0.35`, `specularColor #8fa2ff`;
+  the bevel (r 16.0-16.95) is the full material above; the 1 mm edge wall (r 16.95, z 2.9-3.9,
+  inside the bezel when assembled) is frosted: `transmission 0.5`, `roughness 0.35`. Rotor = gold `#d9ac5e`,
   metalness 1, roughness 0.22, radial (côtes) normal texture. Bridges/mainplate = steel `#cfd3d8`,
   roughness 0.28 / 0.45. Jewels = `#b3122e`, transmission 0.6, roughness 0.05.
 
@@ -259,16 +277,24 @@ Names are the exact `Object3D.name` the scene animates.
 Until the new GLB exists (gate in §0.1), S1-S3 use the current `aaron-lapis.glb` with the strap
 meshes split into `strap` and everything else into `head`.
 
-**Exploded offsets (S4 hold), local z, mm.** 12 mm steps → 12 × cos 42° × 3.26 CSS px/mm
-≈ 29 CSS px between neighbouring parts at d 462; a 14 px label line is 18 px tall.
+**Exploded offsets (S4 hold), local z, mm (v2.5).** v2.4 used even 12 mm steps (+60 … -62); v2.5
+closes the top (the hands 4 mm under the bezel, so they float inside its ring, 17 mm clear of the
+dial; the crystal 9 mm over the bezel) and gives the room to the movement layers (the mainplate
+drops clear of the case).
 
-| Part | Offset z | Part | Offset z |
+| Part | Offset z (v2.4) | Part | Offset z (v2.4) |
 |---|---|---|---|
-| `crystal` | +60 | `mainplate` | -14 |
-| `bezel` | +48 | `gears` | -26 |
-| `hands` | +36 | `bridges` (+ balance, jewels) | -38 |
-| `dial` | +24 | `rotor` | -50 |
-| `case` | 0 (anchor) | `caseback` | -62 |
+| `crystal` | +54 (+60) | `mainplate` | -18 (-14) |
+| `bezel` | +45 (+48) | `gears` | -29 (-26) |
+| `hands` | +41 (+36) | `bridges` (+ balance, jewels) | -44 (-38) |
+| `dial` | +24 (+24) | `rotor` | -54 (-50) |
+| `case` | 0 (anchor) | `caseback` | -64 (-62) |
+
+Model (v2.5, `buildLandingWatch`): every part is a group at (0, 0, assembled z) with its meshes
+inside; `gears` holds `gearLarge` / `gearMedium` / `gearSmall` (each at its arbor, r 4.2 / 3.0 / 2.2),
+laid out towards 7 o'clock, the side that faces the camera at the S4 hold; `balance` sits at
+(9.18, -2.46) in `bridges`; the rotor's weight rests towards 7 o'clock. Gears and balance are gold
+`#d9ac5e` (roughness 0.3); screws and hairspring blued `#1f3a93`.
 
 ---
 
@@ -389,7 +415,7 @@ The head is the vertical slab on the ring's left, x ≈ 14%-27%, crown towards t
 | Element | Kind | Position | Size / colour | Behaviour |
 |---|---|---|---|---|
 | `AARON` vertical | 3D, rotated +90° about Z (reads bottom→top), world z 0 (inside the ring; the band hides letters where it crosses them) | x 50%; ink centre y 150% (t 0.05) → 49% (t 0.35, v2.4), holds to t 0.75, → -50% (t 1.0). Screen numbers at the t 0.35 camera | ink length 56% of height (v2.4; y 21.0-77.0% at t 0.35, 19.4-78.4% at t 0.75 as the camera closes in), cap height 20.8% of width; wght 200, `#1d2f6f` | in power2.out, out power2.in. Opacity 0.35 while travelling; 0.35 → 1 over t 0.30-0.35, 1 → 0.35 over t 0.75-0.80 (v2.4). x 39-61% |
-| Copy | DOM | left 8%, y 13.5% in `?record` (v2.4; box y 8.6-18.4%, above the word); visitors in portrait y 86%; desktop y 30% (left column) | title 32 px wght 300 "Slim profile"; fact 16 px wght 400 "9.6 mm, crystal to caseback" | in t 0.3-0.36, out t 0.74-0.8. Same text in both modes |
+| Copy | DOM | left 8%, y 13.5% in `?record` (v2.4; box y 8.6-18.4%, above the word); visitors in portrait y 86%; desktop y 30% (left column) | title 32 px wght 300 "Slim profile"; fact 16 px wght 400 "11 mm, crystal to caseback" (v2.5; was 9.6 mm) | in t 0.3-0.36, out t 0.74-0.8. Same text in both modes |
 
 ---
 
@@ -405,8 +431,8 @@ Phase A, t 0-0.22: strap out, tip dial-up. Phase B, t 0.18-0.74: explode. Phase 
 | Orientation (XYZ °) | (0, -96, 0) | (-90, 0, 0): dial up, 12 o'clock away from camera | (-90, 0, 30) | (-90, 0, 42) | slerp; t 0.7-1 linear |
 | Strap | y 0, opacity 1 | world y -140, opacity 0 (t 0-0.18) | hidden | hidden | power2.in |
 | Part offsets | 0 | 0 | §2 exploded | same | stagger below |
-| Part twist (local Z) | 0 | 0 | 0 | 0 | in flight: odd parts +18°, even -18°, peak mid-flight, 0 on arrival |
-| Env rotation y | 175° | 185° | 200° | 210° | linear |
+| Part twist (local Z) | 0 | 0 | 0 | 0 | in flight: odd parts +18°, even -18° (in stagger order), 18° × sin(π × flight progress) |
+| Env rotation y (v2.5) | 175° | 228.9° | 346.5° | 420° (= 60°) | linear 175 → 420, forward (v2.4: 175/185/200/210) |
 | envMapIntensity / exposure | 0.95 / 0.98 | 0.95 / 1.0 | 0.9 / 1.0 | 0.9 / 1.0 | |
 | Key light | as S1 | dir (-20, 120, 60) | same | same | |
 | Bloom | 0.25 / thr 0.92 | 0.25 | 0.25 / thr 0.88 | 0.25 | |
@@ -417,28 +443,28 @@ Phase A, t 0-0.22: strap out, tip dial-up. Phase B, t 0.18-0.74: explode. Phase 
 `crystal` 0.18, `caseback` 0.21, `bezel` 0.24, `rotor` 0.27, `hands` 0.30, `bridges` 0.33, `dial`
 0.36, `gears` 0.39, `mainplate` 0.42. `case` stays. All arrive by t 0.74.
 
-Hold framing (d 462, 3.26 CSS px/mm): stack ≈ 409 CSS px tall, y 12%-76%, centre 44%. Discs
-(40 mm) 130 CSS px wide, x 32%-68%; ellipse ratio sin 42° = 0.67.
+Hold framing (t 1, d 430, v2.5 offsets, measured): stack y 9.9%-76.8% (must stay within 9-78%);
+dial x 32.7-67.3%, y 25.4-37.3%. Ellipse ratio sin 42° = 0.67.
 
 **Labels (S4), names only.** DOM, 14 px / 18 px, wght 500, `#10173a`, sentence case, tracking
 0.02em. Text right-aligned, right edge at x 27% (97 px), never left of x 4% (14 px). A 1 px
-`#10173a` leader at 40% opacity runs from x 28.5% to the part's projected left rim. Label y = the
-part's projected centre. Each fades in (opacity 0→1, x -6 px→0, 0.04 of section, power2.out) when
-its part reaches 90% of its offset; all out in S5 t 0-0.08.
+`#10173a` leader at 40% opacity runs from x 28.5% to the part's projected left rim (the leftmost
+projected point of the part's rim circle(s)). Label y = the part's projected centre. Each fades in
+(opacity 0→1, x -6 px→0, 0.04 of section, power2.out) when its part reaches 90% of its offset
+(power3.inOut: 70.8% into its flight); `case`, which stays, when the mainplate below it does. All
+out in S5 t 0-0.08.
 
-| Label | Points at |
-|---|---|
-| Crystal | `crystal` |
-| Hands | `hands` |
-| Dial · Lapis | `dial` |
-| Case | `case` |
-| Movement | `gears` (middle of mainplate, gears, bridges) |
-| Rotor | `rotor` |
-| Caseback | `caseback` |
+| Label (v2.5) | Points at | In (t) |
+|---|---|---|
+| Crystal | `crystal` | 0.407 |
+| Rotor | `rotor`, rim r 15 | 0.497 |
+| Dial · Lapis | `dial` | 0.587 |
+| Movement | `gears` (centre between mainplate and bridges; rim = the three wheels) | 0.617 |
+| Case | `case`, rim r 20 | 0.647 |
 
-`bezel`, `mainplate` and `bridges` explode but carry no label. Neighbouring labelled parts are ≥ 24
-mm apart (≥ 58 CSS px), so lines never touch. Capture rule: no label above y 8%, below 80%, or right
-of x 85%.
+v2.5: no Hands or Caseback labels. `bezel`, `hands`, `mainplate`, `bridges` and `caseback` explode
+unlabelled. Neighbouring labels ≥ 58 CSS px apart (measured 102 / 78 / 74 / 67 px at p 0.66).
+Capture rule: no label above y 8%, below 80%, or right of x 85%.
 
 ---
 
@@ -456,7 +482,7 @@ of x 85%.
 | Balance | still | ±150° at 1.5 Hz (readable, not real 4 Hz) | same | sine |
 | Gears | still | 0.5 / -1.2 / 2.6 rad/s | same | |
 | Background | inner `#dfe4ec`, outer `#aeb6c6` | inner `#0b1330`, outer `#020309`, centre (50%, 44%), radius 60% | same | power1.inOut t 0-0.25 |
-| Env rotation y | 210° | 240° | 270° | linear |
+| Env rotation y (v2.5) | 420° | 450° | 480° | linear (v2.4: 210/240/270; continues S4 forward) |
 | envMapIntensity / exposure | 0.9 / 1.0 | 0.35 / 0.9 | 0.35 / 0.9 | |
 | Key light | 1.1 | 0 | 0 | |
 | Rim lights | 0 | warm `#ffcf8a` 3.0 from (-80, 60, -90); cool `#7f9cff` 1.6 from (90, 20, -70) | same | |
@@ -498,7 +524,7 @@ recording loops.
 | Background | inner `#0b1330`, outer `#020309` | chalk: inner `#f4f6f9`, outer `#d3d9e6`, radius 75%, centre (50%, 36%) | same | same | centre (50%, 45%) = S1 | power1.inOut |
 | Particles | 1 | 0 (t 0-0.15) | 0 | 0 | 0 | |
 | Progress ring | hidden | hidden | hidden | hidden | base ring in t 0.80-0.95, arc opacity 0 (= S1 at p 0) | |
-| Env rotation y | 270° | 300° | 330° | 350° | 360° (= 0°) | linear |
+| Env rotation y (v2.5) | 480° | 560° | 640° | 693° | 720° (= 0°) | linear, forward (v2.4: 270/300/330/350/360, same proportions) |
 | envMapIntensity / exposure | 0.35 / 0.9 | 1.0 / 1.0 | 1.05 / 1.0 | 1.05 / 1.0 | 1.0 / 1.0 | |
 | Key / rim lights | 0 / on | 1.1 / 0 | same | same | same | |
 | Bloom | S5 values | 0.25 / thr 0.92 | 0.25 | 0.25 | 0.25 / 0.92 | power1.inOut t 0-0.2 |
@@ -574,7 +600,7 @@ Steps p 0, 0.1 … 1.0 plus two extra holds: **0.64** (S4 full explode) and **0.
 | 0.4 | S3 t 0.615 | side profile, ring centred, vertical AARON holding, "Slim profile" copy |
 | 0.5 | S4 t 0.238 | strap gone, dial up, crystal starting to lift |
 | 0.6 | S4 t 0.714 | almost fully exploded, labels arriving |
-| 0.64 | S4 t 0.905 | full explode, 7 labels, all inside safe zones |
+| 0.64 | S4 t 0.905 | full explode, 5 labels (v2.5), all inside safe zones |
 | 0.7 | S5 t 0.222 | dark coming in, movement flipping, outer parts leaving |
 | 0.8 | S5 t 0.778 | dark, rotor over bridges, vortex, counter ≈ 22,900 |
 | 0.9 | S6 t 0.375 | light back, dial/hands landing |
@@ -602,8 +628,14 @@ Each frame's JSON (camera, part offsets, `renderer.info`) is compared with these
 
 ## 14. Open items
 
-1. Edit 5 says "6 labels" but lists 7 names. **v2 uses all 7** (Crystal, Hands, Dial · Lapis, Case,
-   Movement, Rotor, Caseback). Say if one should go.
+1. ~~Edit 5 says "6 labels" but lists 7 names.~~ Settled in v2.5: 5 labels (Crystal, Dial · Lapis,
+   Case, Movement, Rotor).
 2. "aaron.store" is a placeholder until you have the real domain.
 3. Visitors lose the S6 CTA during the loop return, so v2 adds an in-flow shop band after the
    spacer (§8). Say if you'd rather the visitor version skip the loop and keep the CTA.
+4. (v2.5) Crystal at the S4 hold: mean ΔE 9.0 over its footprint (with vs without it) against the
+   target 10; it reads as a disc with a frosted rim over the bezel ring. Variants
+   tried: blue body tint (no effect over the background, which is composited where the scene is
+   transparent; darkens the dial L* 45.5 → 37.1), wider bevel (9.6), height over the bezel (9.1-9.6),
+   face specular 0.6 (9.6, more Bezel glare), frosted bevel (9.9, Bezel glare L* +6.5 on 23.5% of
+   the dial). The frosted edge wall is the best trade.

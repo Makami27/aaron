@@ -5,6 +5,7 @@ import { Component, useCallback, useEffect, useMemo, useRef, useState } from 're
 import gsap from 'gsap';
 import { useLocation } from 'react-router-dom';
 import { CopyBlocks } from './CopyBlocks.jsx';
+import { ExplodeLabels } from './ExplodeLabels.jsx';
 import { Loader } from './Loader.jsx';
 import { MiniHeader } from './MiniHeader.jsx';
 import { createRig, introAmount, sceneSeconds } from './rig.js';
@@ -88,6 +89,8 @@ export function Landing() {
   const spacer = useRef(null);
   const fade = useRef(null);
   const refs = useMemo(() => ({ line: { current: null }, cue: { current: null } }), []);
+  // S4 label elements, filled by ExplodeLabels and moved by the scene every frame.
+  const labels = useMemo(() => ({ items: [] }), []);
   const [isReady, setIsReady] = useState(false);
   const motionScale = prefersStill ? 0 : 1;
 
@@ -160,6 +163,7 @@ export function Landing() {
             rig={rig}
             quality={quality}
             motionScale={motionScale}
+            labels={labels}
             onReady={handleReady}
           />
         </PosterOnError>
@@ -173,6 +177,7 @@ export function Landing() {
           Twelve stones. Twelve watches.
         </p>
         <CopyBlocks rig={rig} isRecordMode={isRecordMode} />
+        <ExplodeLabels labels={labels} />
         {!isRecordMode && (
           <div className="landing-cue" ref={(element) => (refs.cue.current = element)}>
             <span className="landing-cue-line" />

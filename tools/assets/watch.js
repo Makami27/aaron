@@ -157,6 +157,25 @@ function buildHands(material) {
   return new THREE.Mesh(mergeGeometries([hour, minute, second, cap]), material);
 }
 
+// The polished bezel and the rehaut (the ring stepping down to the dial).
+function bezelGeometries() {
+  const bezel = lathe([
+    [19.6, 2.1],
+    [19.55, 2.5],
+    [19.2, 3.1],
+    [18.6, 3.7],
+    [17.9, 4.1],
+    [17.4, 4.25],
+    [17.1, 4.2],
+    [16.95, 4.0],
+  ]);
+  const rehaut = lathe([
+    [16.95, 4.0],
+    [16.6, DIAL_Z - 0.05],
+  ]);
+  return [bezel, rehaut];
+}
+
 function buildCase(polished, brushed, blackened) {
   const group = new THREE.Group();
   const middle = lathe([
@@ -172,20 +191,7 @@ function buildCase(polished, brushed, blackened) {
     [19.9, 1.8],
     [19.6, 2.1],
   ]);
-  const bezel = lathe([
-    [19.6, 2.1],
-    [19.55, 2.5],
-    [19.2, 3.1],
-    [18.6, 3.7],
-    [17.9, 4.1],
-    [17.4, 4.25],
-    [17.1, 4.2],
-    [16.95, 4.0],
-  ]);
-  const rehaut = lathe([
-    [16.95, 4.0],
-    [16.6, DIAL_Z - 0.05],
-  ]);
+  const [bezel, rehaut] = bezelGeometries();
   group.add(new THREE.Mesh(middle, brushed), new THREE.Mesh(bezel, polished));
   group.add(new THREE.Mesh(rehaut, polished));
   const floor = new THREE.Mesh(
@@ -249,6 +255,16 @@ function buildCrown(material) {
   return new THREE.Mesh(mergeGeometries([knob, stem]), material);
 }
 
+// Centre to edge. Lathed in this order the dome's faces point into the watch, so with front-face
+// culling the shop model's crystal never draws from the front (the landing model builds its own).
+const CRYSTAL_PROFILE = [
+  [0.001, 4.95],
+  [5, 4.9],
+  [10, 4.7],
+  [14, 4.4],
+  [16.95, 4.05],
+];
+
 function buildCrystal() {
   const glass = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
@@ -258,16 +274,7 @@ function buildCrystal() {
     opacity: 0.05,
     depthWrite: false,
   });
-  const dome = lathe(
-    [
-      [0.001, 4.95],
-      [5, 4.9],
-      [10, 4.7],
-      [14, 4.4],
-      [16.95, 4.05],
-    ],
-    64,
-  );
+  const dome = lathe(CRYSTAL_PROFILE, 64);
   return new THREE.Mesh(dome, glass);
 }
 
@@ -431,4 +438,597 @@ export function buildWatch({
   const pivot = new THREE.Group();
   pivot.add(watch);
   return pivot;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The landing page's watch (STORYBOARD.md §2): the same head and strap, split into named parts
+// that can explode, with an open case, a stylised movement and a sapphire caseback. Few, big
+// parts: phone readability beats watchmaking accuracy. buildWatch() above is left as it was, so
+// the shop's GLB, posters and product images never change.
+
+// Assembled centre of each part on the stack axis (local z, mm). Every part is a group at
+// (0, 0, PART_Z) with its meshes inside, so an exploded offset is just a change of position.z.
+export const PART_Z = {
+  crystal: 4.5,
+  bezel: 3.2,
+  hands: 2.8,
+  dial: 2.2,
+  case: -1.2,
+  mainplate: 0.6,
+  gears: -0.4,
+  bridges: -1.6,
+  rotor: -3.2,
+  caseback: -5.3,
+};
+const BALANCE_Z = -1.8; // child of `bridges`
+const JEWELS_Z = -1.1; // child of `bridges`
+const DEG = Math.PI / 180;
+
+const polar = (radius, degrees) => [
+  radius * Math.cos(degrees * DEG),
+  radius * Math.sin(degrees * DEG),
+];
+const plus = ([ax, ay], [bx, by]) => [ax + bx, ay + by];
+
+// The movement is laid out towards 7 o'clock (-120°): at the S4 hold (orientation (-90, 0, 30-42),
+// camera azimuth 0-12°) that side faces the camera, so the wheels show below the mainplate.
+const FACING = -120;
+const WHEELS = (() => {
+  const large = polar(7.5, FACING);
+  // Neighbouring wheels overlap by 0.3 mm, so their teeth read as meshing.
+  return [
+    { name: 'gearLarge', radius: 4.2, spokes: 12, at: large },
+    { name: 'gearMedium', radius: 3.0, spokes: 10, at: plus(large, polar(6.9, -10)) },
+    { name: 'gearSmall', radius: 2.2, spokes: 8, at: plus(large, polar(6.1, 160)) },
+  ];
+})();
+const BALANCE = { radius: 4.6, at: polar(9.5, -15) };
+const TRAIN_BRIDGE = { half: 2.4, line: [WHEELS[2].at, WHEELS[0].at, WHEELS[1].at] };
+const BARREL_BRIDGE = {
+  half: 4.5,
+  line: [
+    [-9, 3.5],
+    [-2, 7],
+    [5.5, 8.5],
+  ],
+};
+// Nine jewels: one on each wheel's arbor, one on the balance staff, five along the barrel bridge.
+const JEWELS = [
+  ...WHEELS.map((wheel) => wheel.at),
+  BALANCE.at,
+  [-9, 3.5],
+  [-5.5, 5.25],
+  [-2, 7],
+  [1.75, 7.75],
+  [5.5, 8.5],
+];
+const JEWEL_RADIUS = 0.7;
+
+function named(object, name) {
+  object.name = name;
+  return object;
+}
+
+function part(name, ...children) {
+  const group = named(new THREE.Group(), name);
+  group.position.z = PART_Z[name];
+  group.add(...children);
+  return group;
+}
+
+// Moves a mesh modelled at its place in the watch into its part's frame.
+function intoPart(mesh, partName) {
+  mesh.geometry.translate(0, 0, -PART_Z[partName]);
+  return mesh;
+}
+
+function sapphire() {
+  return new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    metalness: 0,
+    roughness: 0.02,
+    transmission: 1,
+    thickness: 1.2,
+    ior: 1.77,
+    clearcoat: 1,
+    clearcoatRoughness: 0.02,
+  });
+}
+
+// The landing crystal (v2.5): a solid sapphire lens. Its face has an anti-reflective look (faint
+// blue reflections, no clearcoat), so it lays no large glare over the dial; the polished bevel is
+// §1.7 sapphire. Its 1 mm edge is frosted, like a cut sapphire edge: assembled it sits inside the
+// bezel (behind the rehaut, so S1-S3 never see it), exploded it draws the disc's rim in S4.
+// Clear of the hands, whose cap tops out at z 4.05.
+function buildLandingCrystal() {
+  const top = latheFaces([
+    [
+      [16.0, 4.2],
+      [14, 4.4],
+      [10, 4.7],
+      [5, 4.9],
+      [0.001, 4.95],
+    ],
+  ]);
+  const underside = latheFaces([
+    [
+      [0.001, 4.6],
+      [5, 4.55],
+      [10, 4.35],
+      [14, 4.05],
+      [16.95, 2.9],
+    ],
+  ]);
+  const bevel = latheFaces([
+    [
+      [16.95, 3.9],
+      [16.0, 4.2],
+    ],
+  ]);
+  const edge = latheFaces([
+    [
+      [16.95, 2.9],
+      [16.95, 3.9],
+    ],
+  ]);
+  const face = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    metalness: 0,
+    roughness: 0.02,
+    transmission: 1,
+    thickness: 1.2,
+    ior: 1.77,
+    specularIntensity: 0.35,
+    specularColor: 0x8fa2ff,
+  });
+  const frosted = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    metalness: 0,
+    roughness: 0.35,
+    transmission: 0.5,
+    thickness: 1.2,
+    ior: 1.77,
+  });
+  const geometry = mergeGeometries([top, underside, bevel, edge], true);
+  return new THREE.Mesh(geometry, [face, face, sapphire(), frosted]);
+}
+
+// Lathes several open profiles and merges them, so every edge between them stays sharp.
+function latheFaces(profiles, segments = 128) {
+  return mergeGeometries(profiles.map((points) => lathe(points, segments)));
+}
+
+// A polyline drawn with a thick round-capped pen, as a flat shape: how the bridges are outlined.
+function strokeShape(points, half, holes) {
+  const v = points.map(([x, y]) => new THREE.Vector2(x, y));
+  const last = v.length - 1;
+  const leftOf = (i) => {
+    const d = v[i + 1].clone().sub(v[i]).normalize();
+    return new THREE.Vector2(-d.y, d.x);
+  };
+  const side = v.map((_, i) => {
+    if (i === 0) return leftOf(0);
+    if (i === last) return leftOf(last - 1);
+    const a = leftOf(i - 1);
+    const miter = a.clone().add(leftOf(i)).normalize();
+    return miter.divideScalar(miter.dot(a));
+  });
+  const shape = new THREE.Shape();
+  v.forEach((point, i) => {
+    const { x, y } = point.clone().addScaledVector(side[i], half);
+    if (i === 0) shape.moveTo(x, y);
+    else shape.lineTo(x, y);
+  });
+  const endAngle = Math.atan2(side[last].y, side[last].x);
+  shape.absarc(v[last].x, v[last].y, half, endAngle, endAngle - Math.PI, true);
+  for (let i = last; i >= 0; i--) {
+    const { x, y } = v[i].clone().addScaledVector(side[i], -half);
+    shape.lineTo(x, y);
+  }
+  const startAngle = Math.atan2(-side[0].y, -side[0].x);
+  shape.absarc(v[0].x, v[0].y, half, startAngle, startAngle - Math.PI, true);
+  for (const [x, y, radius] of holes) shape.holes.push(circlePath(x, y, radius));
+  return shape;
+}
+
+function circlePath(x, y, radius) {
+  const path = new THREE.Path();
+  path.absarc(x, y, radius, 0, Math.PI * 2, false);
+  return path;
+}
+
+// A wheel: an outline, a rim, spokes and a hub with a hole for its arbor (the jewel).
+function spokedWheel(outline, rimInner, spokes, halfSpoke, hubOuter = 1.05) {
+  for (let s = 0; s < spokes; s++) {
+    const a0 = (s / spokes) * Math.PI * 2;
+    const a1 = ((s + 1) / spokes) * Math.PI * 2;
+    const window = new THREE.Path();
+    const hubFrom = a0 + halfSpoke / hubOuter;
+    window.moveTo(Math.cos(hubFrom) * hubOuter, Math.sin(hubFrom) * hubOuter);
+    window.absarc(0, 0, rimInner, a0 + halfSpoke / rimInner, a1 - halfSpoke / rimInner, false);
+    window.absarc(0, 0, hubOuter, a1 - halfSpoke / hubOuter, hubFrom, true);
+    outline.holes.push(window);
+  }
+  outline.holes.push(circlePath(0, 0, JEWEL_RADIUS + 0.05));
+  return outline;
+}
+
+function gearGeometry(radius, spokes) {
+  const teeth = Math.round(radius * 11);
+  const root = radius - 0.32;
+  const outline = new THREE.Shape();
+  for (let i = 0; i < teeth; i++) {
+    const step = (Math.PI * 2) / teeth;
+    const a = i * step;
+    const profile = [
+      [root, a],
+      [radius, a + step * 0.2],
+      [radius, a + step * 0.5],
+      [root, a + step * 0.7],
+    ];
+    profile.forEach(([r, angle], k) =>
+      outline[i === 0 && k === 0 ? 'moveTo' : 'lineTo'](r * Math.cos(angle), r * Math.sin(angle)),
+    );
+  }
+  outline.closePath();
+  const shape = spokedWheel(outline, root - 0.35, spokes, 0.14);
+  return new THREE.ExtrudeGeometry(shape, {
+    depth: 0.5,
+    bevelEnabled: false,
+    curveSegments: 6,
+  }).translate(0, 0, -0.25);
+}
+
+// Radial côtes for the rotor: rays from the pivot, each a rounded ridge (tangent-space normals,
+// for UVs that map x, y ∈ [-15, 15] onto [0, 1]).
+function paintCotes(size = 1024, rays = 44, slope = 0.32) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const context = canvas.getContext('2d');
+  const image = context.createImageData(size, size);
+  for (let j = 0; j < size; j++) {
+    for (let i = 0; i < size; i++) {
+      const x = (i + 0.5) / size - 0.5;
+      const y = 0.5 - (j + 0.5) / size; // canvas rows run down, v runs up
+      const angle = Math.atan2(y, x);
+      const tilt = slope * Math.sin(rays * angle);
+      const normal = new THREE.Vector3(
+        -Math.sin(angle) * tilt,
+        Math.cos(angle) * tilt,
+        1,
+      ).normalize();
+      const k = (j * size + i) * 4;
+      image.data[k] = (normal.x * 0.5 + 0.5) * 255;
+      image.data[k + 1] = (normal.y * 0.5 + 0.5) * 255;
+      image.data[k + 2] = (normal.z * 0.5 + 0.5) * 255;
+      image.data[k + 3] = 255;
+    }
+  }
+  context.putImageData(image, 0, 0);
+  return canvas;
+}
+
+function movementMaterials() {
+  const cotes = new THREE.CanvasTexture(paintCotes());
+  cotes.anisotropy = 8;
+  const gold = { color: 0xd9ac5e, metalness: 1 };
+  return {
+    rotor: new THREE.MeshStandardMaterial({ ...gold, roughness: 0.22, normalMap: cotes }),
+    rotorEdge: new THREE.MeshStandardMaterial({ ...gold, roughness: 0.22 }),
+    wheels: new THREE.MeshStandardMaterial({ ...gold, roughness: 0.3 }),
+    bridges: metal(0xcfd3d8, 0.28),
+    mainplate: metal(0xcfd3d8, 0.45),
+    blued: new THREE.MeshStandardMaterial({ color: 0x1f3a93, metalness: 0.85, roughness: 0.25 }),
+    jewels: new THREE.MeshPhysicalMaterial({
+      color: 0xb3122e,
+      transmission: 0.6,
+      roughness: 0.05,
+    }),
+  };
+}
+
+// The middle of the case as an open ring (no floor): the movement sits inside, the caseback
+// closes it from below. Above z -2 it keeps buildCase()'s outline.
+const CASE_INNER = 16;
+const CASE_BOTTOM = -4.6;
+function openCaseGeometry() {
+  return latheFaces([
+    [
+      [18.6, CASE_BOTTOM],
+      [18.75, -4.0],
+      [19.0, -3.2],
+      [19.4, -2.3],
+      [19.75, -1.85],
+      [19.95, -1.5],
+      [20, -1],
+      [20, 1.4],
+      [19.9, 1.8],
+      [19.6, 2.1],
+    ],
+    [
+      [19.6, 2.1],
+      [CASE_INNER, 2.1],
+    ],
+    [
+      [CASE_INNER, 2.1],
+      [CASE_INNER, CASE_BOTTOM],
+    ],
+    [
+      [CASE_INNER, CASE_BOTTOM],
+      [18.6, CASE_BOTTOM],
+    ],
+  ]);
+}
+
+// Steel disc r 15.5, 1.4 thick, with a hole for the hand arbors and 6 blued screws on top.
+function buildMainplate(materials) {
+  const [bottom, top] = [-0.1, 1.3];
+  const plate = new THREE.Mesh(
+    latheFaces(
+      [
+        [
+          [15.5, bottom],
+          [15.5, top - 0.4],
+        ],
+        [
+          [15.5, top - 0.4],
+          [15.1, top],
+        ],
+        [
+          [15.1, top],
+          [1.0, top],
+        ],
+        [
+          [1.0, top],
+          [1.0, bottom],
+        ],
+        [
+          [1.0, bottom],
+          [15.5, bottom],
+        ],
+      ],
+      96,
+    ),
+    materials.mainplate,
+  );
+  const screws = [];
+  for (let k = 0; k < 6; k++) {
+    const [x, y] = polar(13.4, 30 + k * 60);
+    screws.push(
+      new THREE.SphereGeometry(0.95, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2)
+        .rotateX(Math.PI / 2)
+        .scale(1, 1, 0.55)
+        .translate(x, y, top),
+    );
+  }
+  const screwMesh = new THREE.Mesh(mergeGeometries(screws), materials.blued);
+  return part(
+    'mainplate',
+    intoPart(named(plate, 'mainplatePlate'), 'mainplate'),
+    intoPart(named(screwMesh, 'mainplateScrews'), 'mainplate'),
+  );
+}
+
+// Three gilt wheels, each on its own node at its arbor so S5 can turn them.
+function buildGears(materials) {
+  const wheels = WHEELS.map(({ name, radius, spokes, at: [x, y] }) => {
+    const wheel = named(new THREE.Mesh(gearGeometry(radius, spokes), materials.wheels), name);
+    wheel.position.set(x, y, 0);
+    return wheel;
+  });
+  return part('gears', ...wheels);
+}
+
+class Hairspring extends THREE.Curve {
+  getPoint(t, target = new THREE.Vector3()) {
+    const angle = t * 5 * Math.PI * 2;
+    const radius = 1.25 + t * 1.75;
+    return target.set(Math.cos(angle) * radius, Math.sin(angle) * radius, -0.45);
+  }
+}
+
+// The balance wheel (4 arms) with its hairspring on the caseback side, on its own node at its
+// staff so it can swing (S5).
+function buildBalance(materials) {
+  const outline = new THREE.Shape();
+  outline.absarc(0, 0, BALANCE.radius, 0, Math.PI * 2, false);
+  const shape = spokedWheel(outline, BALANCE.radius - 0.65, 4, 0.3);
+  const wheel = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.6,
+    bevelEnabled: false,
+    curveSegments: 24,
+  }).translate(0, 0, -0.3);
+  const balance = named(new THREE.Group(), 'balance');
+  balance.add(
+    named(new THREE.Mesh(wheel, materials.wheels), 'balanceWheel'),
+    named(
+      new THREE.Mesh(new THREE.TubeGeometry(new Hairspring(), 400, 0.07, 6), materials.blued),
+      'hairspring',
+    ),
+  );
+  balance.position.set(...BALANCE.at, BALANCE_Z - PART_Z.bridges);
+  return balance;
+}
+
+// Ruby jewels as one InstancedMesh: short rods through the bridges, proud of both faces, so they
+// read as red dots from the dial side (S4) and from the caseback side (S5).
+function buildJewels(materials) {
+  const rod = new THREE.CylinderGeometry(JEWEL_RADIUS, JEWEL_RADIUS, 2, 24)
+    .toNonIndexed()
+    .rotateX(Math.PI / 2);
+  const dome = new THREE.SphereGeometry(JEWEL_RADIUS, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2)
+    .toNonIndexed()
+    .rotateX(-Math.PI / 2)
+    .scale(1, 1, 0.3)
+    .translate(0, 0, -1);
+  rod.deleteAttribute('uv');
+  dome.deleteAttribute('uv');
+  const jewels = named(
+    new THREE.InstancedMesh(mergeGeometries([rod, dome]), materials.jewels, JEWELS.length),
+    'jewels',
+  );
+  const matrix = new THREE.Matrix4();
+  JEWELS.forEach(([x, y], i) => jewels.setMatrixAt(i, matrix.makeTranslation(x, y, 0)));
+  jewels.position.z = JEWELS_Z - PART_Z.bridges;
+  return jewels;
+}
+
+// Two steel bridges (barrel and train), 1.0 thick, with the balance and jewels as children.
+function buildBridges(materials) {
+  const holes = (line) =>
+    JEWELS.filter(([x, y]) =>
+      line.some((point) => Math.hypot(point[0] - x, point[1] - y) < 0.01),
+    ).map(([x, y]) => [x, y, JEWEL_RADIUS + 0.2]);
+  const plates = [BARREL_BRIDGE, TRAIN_BRIDGE].map(({ line, half }) =>
+    new THREE.ExtrudeGeometry(strokeShape(line, half, holes(line)), {
+      depth: 0.7,
+      bevelEnabled: true,
+      bevelThickness: 0.15,
+      bevelSize: 0.15,
+      bevelSegments: 2,
+      curveSegments: 24,
+    }).translate(0, 0, PART_Z.bridges - 0.35),
+  );
+  const mesh = named(new THREE.Mesh(mergeGeometries(plates), materials.bridges), 'bridgePlates');
+  return part(
+    'bridges',
+    intoPart(mesh, 'bridges'),
+    buildBalance(materials),
+    buildJewels(materials),
+  );
+}
+
+// Gold half-disc rotor, r 15, 0.8 thick, pivoting on the centre, with radial côtes. Its weight
+// rests towards the camera at the S4 hold (FACING).
+function buildRotor(materials) {
+  const [radius, hub] = [15, 2.4];
+  const from = (FACING - 90) * DEG;
+  const outline = new THREE.Shape();
+  outline.moveTo(Math.cos(from) * radius, Math.sin(from) * radius);
+  outline.absarc(0, 0, radius, from, from + Math.PI, false);
+  outline.absarc(0, 0, hub, from + Math.PI, from + Math.PI * 2, false);
+  outline.closePath();
+  const geometry = new THREE.ExtrudeGeometry(outline, {
+    depth: 0.6,
+    bevelEnabled: true,
+    bevelThickness: 0.1,
+    bevelSize: 0.1,
+    bevelSegments: 2,
+    curveSegments: 64,
+  }).translate(0, 0, PART_Z.rotor - 0.3);
+  // UVs from x, y, so the côtes texture is centred on the pivot.
+  const { position, uv } = geometry.attributes;
+  for (let i = 0; i < position.count; i++) {
+    uv.setXY(i, position.getX(i) / (radius * 2) + 0.5, position.getY(i) / (radius * 2) + 0.5);
+  }
+  // ExtrudeGeometry: group 0 = the two faces, group 1 = the edges.
+  const weight = named(
+    new THREE.Mesh(geometry, [materials.rotor, materials.rotorEdge]),
+    'rotorWeight',
+  );
+  const screw = new THREE.SphereGeometry(1.2, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2)
+    .rotateX(-Math.PI / 2)
+    .scale(1, 1, 0.45)
+    .translate(0, 0, PART_Z.rotor - 0.4);
+  const pivot = named(new THREE.Mesh(screw, materials.blued), 'rotorScrew');
+  return part('rotor', intoPart(weight, 'rotor'), intoPart(pivot, 'rotor'));
+}
+
+// Sapphire window r 14 in a steel ring r 18.5, 1.4 thick (z -6.0 to -4.6).
+function buildCaseback(steel) {
+  const [top, bottom] = [CASE_BOTTOM, CASE_BOTTOM - 1.4];
+  const ring = latheFaces([
+    [
+      [17.6, bottom],
+      [18.3, bottom + 0.25],
+      [18.5, bottom + 0.6],
+      [18.5, top],
+    ],
+    [
+      [18.5, top],
+      [14, top],
+    ],
+    [
+      [14, top],
+      [14, bottom + 0.4],
+    ],
+    [
+      [14, bottom + 0.4],
+      [14.4, bottom],
+      [17.6, bottom],
+    ],
+  ]);
+  const window = new THREE.CylinderGeometry(14, 14, 1, 96)
+    .rotateX(Math.PI / 2)
+    .translate(0, 0, top - 0.5);
+  return part(
+    'caseback',
+    intoPart(named(new THREE.Mesh(ring, steel), 'casebackRing'), 'caseback'),
+    intoPart(named(new THREE.Mesh(window, sapphire()), 'casebackWindow'), 'caseback'),
+  );
+}
+
+// Returns a group 'aaronWatch' → 'head' (every part in §2) + 'strap'. Origin = centre of the
+// case, dial towards +Z, 12 o'clock +Y, crown +X (§1.1); no strap-loop turning offset.
+export function buildLandingWatch({
+  stone,
+  stoneName,
+  print,
+  caseMetal,
+  strapColor,
+  stitchColor,
+  textureSize = 1024,
+}) {
+  const tones = METALS[caseMetal];
+  const polished = metal(tones.color, 0.1);
+  const brushed = metal(tones.color, 0.3);
+  const handMetal = metal(tones.hands, 0.16);
+  const leather = new THREE.MeshPhysicalMaterial({
+    color: strapColor,
+    roughness: 0.78,
+    specularIntensity: 0.45,
+  });
+  const thread = new THREE.MeshStandardMaterial({ color: stitchColor, roughness: 0.8 });
+  const materials = movementMaterials();
+
+  const glass = buildLandingCrystal();
+  const [bezelRing, rehaut] = bezelGeometries();
+  const dial = buildDial({ stone, stoneName, print, size: textureSize });
+  dial.position.z = 0; // the part group carries DIAL_Z
+
+  const head = named(new THREE.Group(), 'head');
+  head.add(
+    part('crystal', intoPart(named(glass, 'crystalGlass'), 'crystal')),
+    part(
+      'bezel',
+      intoPart(named(new THREE.Mesh(bezelRing, polished), 'bezelRing'), 'bezel'),
+      intoPart(named(new THREE.Mesh(rehaut, polished), 'rehaut'), 'bezel'),
+    ),
+    part('hands', intoPart(named(buildHands(handMetal), 'handSet'), 'hands')),
+    part(
+      'dial',
+      named(dial, 'dialStone'),
+      intoPart(named(buildMarkers(handMetal), 'markers'), 'dial'),
+    ),
+    part(
+      'case',
+      intoPart(named(new THREE.Mesh(openCaseGeometry(), brushed), 'caseMiddle'), 'case'),
+      intoPart(named(buildLugs(polished), 'lugs'), 'case'),
+      intoPart(named(buildCrown(polished), 'crown'), 'case'),
+    ),
+    buildMainplate(materials),
+    buildGears(materials),
+    buildBridges(materials),
+    buildRotor(materials),
+    buildCaseback(brushed),
+  );
+  const strap = named(new THREE.Group(), 'strap');
+  strap.add(
+    named(buildStrap(leather), 'strapBand'),
+    named(buildStitches(thread), 'stitches'),
+    named(buildBuckle(brushed), 'buckle'),
+  );
+  const watch = named(new THREE.Group(), 'aaronWatch');
+  watch.add(head, strap);
+  return watch;
 }

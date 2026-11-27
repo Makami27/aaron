@@ -2,11 +2,8 @@
 import { mkdir, writeFile, stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { NodeIO } from '@gltf-transform/core';
-import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { dedup, meshopt, prune, resample, textureCompress, weld } from '@gltf-transform/functions';
-import { MeshoptEncoder } from 'meshoptimizer';
 import { collection } from './collection.js';
+import { compressGlb } from './glb.mjs';
 import { openStudio } from './studio-server.mjs';
 
 const PUBLIC = fileURLToPath(new URL('../../client/public/', import.meta.url));
@@ -34,20 +31,7 @@ async function savePoster(page) {
 
 async function saveHeroModel(page) {
   const raw = Buffer.from(await page.evaluate((look) => window.studio.glb(look), HERO), 'base64');
-  await MeshoptEncoder.ready;
-  const io = new NodeIO()
-    .registerExtensions(ALL_EXTENSIONS)
-    .registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
-  const document = await io.readBinary(raw);
-  await document.transform(
-    dedup(),
-    weld(),
-    resample(),
-    prune(),
-    textureCompress({ encoder: sharp, targetFormat: 'webp', quality: 80 }),
-    meshopt({ encoder: MeshoptEncoder, level: 'medium' }),
-  );
-  const small = await io.writeBinary(document);
+  const small = await compressGlb(raw);
   await writeFile(`${PUBLIC}models/aaron-lapis.glb`, small);
   console.log(`GLB: ${raw.length} bytes exported, ${small.length} bytes after compression`);
 }

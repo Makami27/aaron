@@ -253,6 +253,22 @@ Trade-off: the word is smaller (cap height 20.8% of the width instead of 23.4%),
 Say it in an interview: "I placed 3D text from 2D design numbers by unprojecting through the camera the designer framed. The capture script then caught that a moving word still counts as text in TikTok's UI zones, so it travels faded and only inks up when it lands."
 Where in code: `client/src/landing/scene/VerticalWord.jsx`, `client/src/landing/storyboard.js` (`S3`), `client/src/landing/timeline.js` (`addS3`), `STORYBOARD.md` §0.6
 
+## A model that explodes: named parts, a review gate and measured readability (S4, v2.5)
+Problem: S4 explodes the watch into ten parts, but the old GLB had no movement, no caseback and unnamed nodes, which the scene split by child index. The storyboard's exploded numbers were also untested: would each part read on a phone?
+Options: A) add the movement and export straight away; B) split the old GLB further by index; C) build the parts in `tools/assets/watch.js` as named groups, review renders before exporting anything, and measure "reads" instead of eyeballing it.
+Chose: C. `buildLandingWatch()` puts every part in a group at its assembled z (an explode is then just `position.z`), with rotor, balance and each gear on its own node for S5. The shop's `buildWatch()` output is untouched, and the landing gets its own file (`aaron-lapis-landing.glb`), so posters and product images can't change. A dev-only `?model=source` builds the model in the page for review. `scripts/review-model.mjs` does an ID render (each part a flat colour) to count the pixels where every part is front-most, then compares their mean colour with the background around them (ΔE).
+What it found: the shop's crystal dome had always faced into the watch, so it never drew; the storyboard's S4 light mirrored a softbox in every up-facing steel face (mainplate ΔE 2.9); two label pairs were 12 mm apart, not 24; the caseback made the watch 11 mm, not 9.6. Each went to the user with numbers; the answers are STORYBOARD v2.5.
+Why: a model is expensive to redo once the timeline depends on it, so the gate sits before the export. And "every part reads" only means something when it's a number the capture can check again.
+Trade-off: glass doesn't change the colour of what's behind it, so ΔE against the background barely sees it. The crystal is measured by what it does to the frame (with versus without it): 9.0 at the hold against a target of 10, which is left open in STORYBOARD §14.
+Say it in an interview: "I put a review gate before the 3D export and turned 'can you read each part on a phone' into a measurement: an ID render for what's visible and a colour difference for whether it stands out. It caught a crystal that had never rendered, and a light that turned every steel part white."
+Where in code: `tools/assets/watch.js` (`buildLandingWatch`), `tools/assets/build-landing.mjs`, `scripts/review-model.mjs`, `client/src/landing/scene/Watch.jsx` (`namedWatch`), `STORYBOARD.md` §0.7
+
+## Exploded view as data; labels placed by the camera every frame (S4)
+Problem: nine parts fly out on a stagger with a twist, the strap drops in world space while the head turns, and five labels must follow their parts while the camera moves.
+Chose: the stagger, offsets and label rules live in `storyboard.js` (`S4`); each flight is one tween of a 0-1 value whose update writes the offset and the twist (18° × sin(π·u)), so scrubbing back and forth is exact. A label appears when its part is 90% out, computed by inverting power3.inOut instead of guessing a time. The labels are plain DOM; the scene projects each part's centre and rim every frame and writes the label's transform and the SVG leader directly (no React state). The strap's materials are cloned (the buckle shared one with the case) and swapped for transparent twins only while fading; those twins are precompiled with the rest of the scene, so the fade never compiles a shader mid-scroll.
+Trade-off: labels track the 3D scene in the render loop, so they're one more thing that runs every frame; it's five projections of a few dozen points.
+Where in code: `client/src/landing/timeline.js` (`addS4`), `client/src/landing/scene/Watch.jsx` (`placeLabels`), `client/src/landing/ExplodeLabels.jsx`
+
 ## Every dependency, and why
 - `express`: routing. Version 5 passes async errors to the error handler.
 - `pg`: PostgreSQL driver.

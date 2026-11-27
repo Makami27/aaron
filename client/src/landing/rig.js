@@ -2,7 +2,7 @@
 // it every frame in useFrame and the overlay reads it on the GSAP ticker. Nothing here goes through
 // React state, so scrolling never re-renders React.
 import * as THREE from 'three';
-import { S1, S2, S3 } from './storyboard.js';
+import { S1, S2, S3, S4 } from './storyboard.js';
 
 const DEG = Math.PI / 180;
 
@@ -24,12 +24,17 @@ export function createRig() {
       quaternion: quaternionFromDegrees(S1.start.orientation),
       idleWeight: 1,
     },
-    strap: { offset: new THREE.Vector3(), opacity: 1 },
+    strap: { offset: new THREE.Vector3(), opacity: 1 }, // offset in world space (§1.1)
+    // S4 (§6): each part's exploded offset along local Z (mm) and twist about it (degrees).
+    explode: Object.fromEntries(Object.keys(S4.offsets).map((name) => [name, { z: 0, twist: 0 }])),
+    // S4 labels: opacity and horizontal offset in CSS px.
+    labels: S4.labels.map(() => ({ opacity: 0, x: -S4.labelRise })),
     light: {
       envRotationY: S1.start.envRotationY,
       envIntensity: S1.start.envIntensity,
       exposure: S1.start.exposure,
       key: S1.keyLight.intensity,
+      keyPosition: new THREE.Vector3(...S1.keyLight.position),
     },
     background: {
       inner: new THREE.Color(S1.background.inner),

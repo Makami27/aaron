@@ -9,7 +9,7 @@ import {
   createStudioEnvironment,
   enableShadows,
 } from '../../client/src/hero/studio.js';
-import { buildWatch } from './watch.js';
+import { buildLandingWatch, buildWatch } from './watch.js';
 import { paintStone } from './stones.js';
 
 // The canvas used for dial printing needs the font under its plain name.
@@ -79,6 +79,11 @@ window.studio = {
   },
   async glb(look) {
     const model = buildWatch({ ...look, stone: look.slug });
+    return base64(await new GLTFExporter().parseAsync(model, { binary: true }));
+  },
+  // The landing page's model (STORYBOARD §2): named parts, movement, caseback.
+  async landingGlb(look) {
+    const model = buildLandingWatch({ ...look, stone: look.slug });
     return base64(await new GLTFExporter().parseAsync(model, { binary: true }));
   },
 };

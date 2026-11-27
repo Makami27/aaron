@@ -5,7 +5,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { quaternionFromDegrees } from './rig.js';
 import * as THREE from 'three';
-import { S1, S2, S3, SECTIONS, at } from './storyboard.js';
+import { S1, S2, S3, S4, SECTIONS, at } from './storyboard.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -273,13 +273,148 @@ function addS3(timeline, rig) {
   addCopy(timeline, rig.profileCopy, S3.copy.in.map(p), S3.copy.out.map(p));
 }
 
+// Where a power3.inOut flight reaches `share` of its distance, as a share of its duration (§6:
+// a label comes in when its part is 90% of the way out).
+function power3InOutAt(share) {
+  return share < 0.5 ? Math.cbrt(share / 4) : 1 - Math.cbrt(2 * (1 - share)) / 2;
+}
+
+// S4 (§6): strap out and tip dial-up (t 0-0.22), staggered explode (t 0.18-0.74), hold.
+function addS4(timeline, rig) {
+  const p = (t) => at('s4', t);
+  const tween = (target, from, to, start, end, ease) =>
+    addTween(timeline, target, from, to, p(start), p(end), ease);
+
+  // Camera, target, watch position and orientation: power2.inOut between the keys up to t 0.70,
+  // then linear. Env intensity / exposure, vignette and bloom threshold: power1.inOut.
+  S4.keys.slice(1).forEach((to, i) => {
+    const from = S4.keys[i];
+    const ease = to.t > 0.7 ? 'none' : 'power2.inOut';
+    tween(
+      rig.camera.position,
+      xyz(from.cameraPosition),
+      xyz(to.cameraPosition),
+      from.t,
+      to.t,
+      ease,
+    );
+    tween(rig.camera.target, xyz(from.cameraTarget), xyz(to.cameraTarget), from.t, to.t, ease);
+    tween(rig.watch.position, xyz(from.watchPosition), xyz(to.watchPosition), from.t, to.t, ease);
+    addTurn(timeline, rig, from.orientation, to.orientation, p(from.t), p(to.t), ease);
+    const light = (key) => ({ envIntensity: key.envIntensity, exposure: key.exposure });
+    tween(rig.light, light(from), light(to), from.t, to.t, 'power1.inOut');
+    tween(
+      rig.post,
+      { vignette: from.vignette },
+      { vignette: to.vignette },
+      from.t,
+      to.t,
+      'power1.inOut',
+    );
+    tween(
+      rig.post,
+      { threshold: from.threshold },
+      { threshold: to.threshold },
+      from.t,
+      to.t,
+      'power1.inOut',
+    );
+  });
+  // v2.5: forward, 175° → 420° (= 60°), linear over the whole section.
+  const [envFrom, envTo] = S4.envRotationY;
+  tween(rig.light, { envRotationY: envFrom }, { envRotationY: envTo }, 0, 1, 'none');
+  tween(
+    rig.light.keyPosition,
+    xyz(S1.keyLight.position),
+    xyz(S4.keyPosition),
+    0,
+    S4.keyFrom,
+    'power2.inOut',
+  );
+
+  const [strapFrom, strapTo] = S4.strap.out;
+  tween(rig.strap.offset, { y: 0 }, { y: S4.strap.drop }, strapFrom, strapTo, 'power2.in');
+  tween(rig.strap, { opacity: 1 }, { opacity: 0 }, strapFrom, strapTo, 'power2.in');
+
+  const { background } = S4;
+  const fromBackground = S3.background;
+  tween(
+    rig.background.inner,
+    rgb(fromBackground.inner),
+    rgb(background.inner),
+    background.from,
+    background.to,
+    'power1.inOut',
+  );
+  tween(
+    rig.background.outer,
+    rgb(fromBackground.outer),
+    rgb(background.outer),
+    background.from,
+    background.to,
+    'power1.inOut',
+  );
+  tween(
+    rig.background,
+    { radius: fromBackground.radius },
+    { radius: background.radius },
+    background.from,
+    background.to,
+    'power1.inOut',
+  );
+
+  // Each part flies out along local Z (power3.inOut) and twists ±18° about it, peaking mid-flight.
+  const arrivals = {};
+  S4.stagger.forEach(([name, start], i) => {
+    const offset = S4.offsets[name];
+    const sign = i % 2 === 0 ? 1 : -1; // 1st, 3rd, … are the "odd" parts
+    const part = rig.explode[name];
+    const flight = { u: 0 };
+    timeline.fromTo(
+      flight,
+      { u: 0 },
+      {
+        u: 1,
+        ease: 'power3.inOut',
+        duration: p(start + S4.flight) - p(start),
+        immediateRender: false,
+        onUpdate: () => {
+          part.z = offset * flight.u;
+          part.twist = sign * S4.twistDegrees * Math.sin(Math.PI * flight.u);
+        },
+      },
+      p(start),
+    );
+    arrivals[name] = start + power3InOutAt(0.9) * S4.flight;
+  });
+
+  // Labels: in once their part is 90% out (`case` with the mainplate below it); out in S5.
+  const [outStart, outEnd] = S4.labelsOut;
+  S4.labels.forEach((label, i) => {
+    const start = arrivals[label.after ?? label.part];
+    const target = rig.labels[i];
+    const hidden = { opacity: 0, x: -S4.labelRise };
+    tween(target, hidden, { opacity: 1, x: 0 }, start, start + S4.labelIn, 'power2.out');
+    addTween(
+      timeline,
+      target,
+      { opacity: 1, x: 0 },
+      { opacity: 0, x: 0 },
+      at('s5', outStart),
+      at('s5', outEnd),
+      'power2.in',
+    );
+  });
+}
+
 export function buildTimeline(rig) {
   const timeline = gsap.timeline({ paused: true, defaults: { ease: 'none' } });
   for (const section of SECTIONS) timeline.addLabel(section.name, section.start);
   addS1(timeline, rig);
   addS2(timeline, rig);
   addS3(timeline, rig);
-  // Later sections (S4-S6) add their tweens here.
+  addS4(timeline, rig);
+  // Later sections (S5, S6) add their tweens here.
   timeline.set({}, {}, 1); // keeps the duration at exactly 1
   return timeline;
 }

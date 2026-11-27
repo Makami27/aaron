@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "assets": "node assets/build.mjs",
+    "assets:landing": "node assets/build-landing.mjs",
     "measure": "node measure-hero.mjs"
   },
   "devDependencies": {

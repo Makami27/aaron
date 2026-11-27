@@ -63,7 +63,7 @@ function AdaptiveResolution({ quality }) {
 }
 
 // `quality` is QUALITY.full (?record, recording, captures) or QUALITY.live (visitors).
-export default function LandingCanvas({ rig, quality, motionScale, onReady }) {
+export default function LandingCanvas({ rig, quality, motionScale, labels, onReady }) {
   const dpr = quality.adaptive ? liveDprRange(quality).start : window.devicePixelRatio;
   return (
     <Canvas
@@ -84,7 +84,7 @@ export default function LandingCanvas({ rig, quality, motionScale, onReady }) {
       <CameraRig rig={rig} />
       <Suspense fallback={null}>
         <Studio rig={rig} quality={quality} />
-        <Watch rig={rig} motionScale={motionScale} />
+        <Watch rig={rig} motionScale={motionScale} labels={labels} />
         <HeroWords rig={rig} skipIntro={motionScale === 0} />
         <VerticalWord rig={rig} />
         <ProgressRing rig={rig} />

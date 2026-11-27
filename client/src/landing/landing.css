@@ -177,6 +177,38 @@
   top: 86%;
 }
 
+/* S4 labels (§6, v2.5): names only, 14/18 px wght 500, right-aligned on the left. The scene
+   places each one (transform) and its leader (SVG line) every frame; opacity comes from the rig. */
+.landing-labels,
+.landing-leaders {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.landing-leaders line {
+  stroke: var(--ink);
+  stroke-width: 1px;
+  opacity: 0;
+}
+
+.landing-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  color: var(--ink);
+  font-size: calc(14px * var(--landing-scale));
+  font-weight: 500;
+  line-height: calc(18px * var(--landing-scale));
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  text-align: right;
+  opacity: 0;
+}
+
 /* Minimal header: a 48 px band starting below TikTok's top 8%. */
 .mini-header {
   position: fixed;

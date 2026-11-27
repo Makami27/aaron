@@ -23,7 +23,10 @@ export function Studio({ rig, quality }) {
   useFrame(({ scene }) => {
     scene.environmentIntensity = rig.light.envIntensity;
     scene.environmentRotation.set(0, rig.light.envRotationY * DEG, 0);
-    if (key.current) key.current.intensity = rig.light.key;
+    if (key.current) {
+      key.current.intensity = rig.light.key;
+      key.current.position.copy(rig.light.keyPosition);
+    }
   });
 
   return (

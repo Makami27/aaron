@@ -257,10 +257,131 @@ export const S3 = {
   // visitors in portrait (under the minimal header's band otherwise), y 30% on desktop. See landing.css.
   copy: {
     title: 'Slim profile',
-    fact: '9.6 mm, crystal to caseback',
+    fact: '11 mm, crystal to caseback', // v2.5: was 9.6 mm; the model with its caseback is 10.95
     in: [0.3, 0.36],
     out: [0.74, 0.8],
   },
+};
+
+// §6. S4 Exploded view (v2.5). Phase A (t 0-0.22): strap drops and fades, the head tips dial-up.
+// Phase B (t 0.18-0.74): the parts explode along local +Z with a stagger. Phase C: hold.
+const S3_END = S3.end;
+export const S4 = {
+  // Keyframes at local t. Camera/target/watch position power2.inOut up to t 0.70, then linear.
+  keys: [
+    {
+      t: 0,
+      cameraPosition: S3_END.cameraPosition, // (0, 0, 290)
+      cameraTarget: S3_END.cameraTarget, // (0, -4, 0)
+      watchPosition: S3_END.watchPosition, // (-22, 0, 0)
+      orientation: S3_END.orientation, // (0, -96, 0)
+      envIntensity: 0.95,
+      exposure: 0.98,
+      vignette: 0.25,
+      threshold: 0.92,
+    },
+    {
+      t: 0.22,
+      cameraPosition: [0, 197, 223], // elevation 42°, d 300
+      cameraTarget: [0, -4, 0],
+      watchPosition: [0, 0, 0],
+      orientation: [-90, 0, 0], // dial up, 12 o'clock away from the camera
+      envIntensity: 0.95,
+      exposure: 1.0,
+      vignette: 0.3,
+      threshold: 0.92,
+    },
+    {
+      t: 0.7,
+      cameraPosition: [0, 292, 343], // elevation 42°, d 462
+      cameraTarget: [0, -17, 0],
+      watchPosition: [0, 0, 0],
+      orientation: [-90, 0, 30],
+      envIntensity: 0.9,
+      exposure: 1.0,
+      vignette: 0.35,
+      threshold: 0.88,
+    },
+    {
+      t: 1,
+      cameraPosition: [66, 271, 313], // azimuth +12°, d 430
+      cameraTarget: [0, -17, 0],
+      watchPosition: [0, 0, 0],
+      orientation: [-90, 0, 42],
+      envIntensity: 0.9,
+      exposure: 1.0,
+      vignette: 0.4,
+      threshold: 0.88,
+    },
+  ],
+  // v2.5: env rotates forward from S3's 175° to 420° (= 60°), linear over the whole section;
+  // was 175 → 210, where steel mirrored the top softbox and read white on the chalk background.
+  envRotationY: [175, 420],
+  // Key light direction: S1's (-35, 60, 90) → (-20, 120, 60) by t 0.22 (power2.inOut).
+  keyPosition: [-20, 120, 60],
+  keyFrom: 0.22,
+  // Strap: world y 0 → -140 and opacity 1 → 0 over t 0-0.18 (power2.in), then hidden.
+  strap: { drop: -140, out: [0, 0.18] },
+  // Background: t 0.22 → 0.70, power1.inOut.
+  background: { from: 0.22, to: 0.7, inner: '#dfe4ec', outer: '#aeb6c6', radius: 0.65 },
+  // v2.5 exploded offsets (local z, mm; §2). The top closes up (hands 4 mm under the bezel, inside
+  // its ring and clear of the dial; the crystal 9 mm over it, not over the hands, which it would
+  // dull) and the room goes to the movement layers.
+  offsets: {
+    crystal: 54,
+    bezel: 45,
+    hands: 41,
+    dial: 24,
+    case: 0,
+    mainplate: -18,
+    gears: -29,
+    bridges: -44,
+    rotor: -54,
+    caseback: -64,
+  },
+  // Each part flies 0 → offset over `flight` of the section (power3.inOut), from its start. Odd
+  // parts in this order twist +18° about local Z, even ones -18°, peaking mid-flight.
+  stagger: [
+    ['crystal', 0.18],
+    ['caseback', 0.21],
+    ['bezel', 0.24],
+    ['rotor', 0.27],
+    ['hands', 0.3],
+    ['bridges', 0.33],
+    ['dial', 0.36],
+    ['gears', 0.39],
+    ['mainplate', 0.42],
+  ],
+  flight: 0.32,
+  twistDegrees: 18,
+  // Labels (names only, v2.5): DOM 14/18 px wght 500 #10173a, right edge at x 27% (desktop 34%),
+  // a 1 px leader at 40% from x 28.5% to the part's projected left rim; y = the part's projected
+  // centre. Each fades in (opacity 0 → 1, x -6 px → 0, power2.out) over `labelIn` once its part
+  // reaches 90% of its offset; `case` (which stays) once the mainplate below it has. All out in
+  // S5 t 0-0.08.
+  // `rim` = circles (x, y, r in the part's frame) whose leftmost projected point the leader meets.
+  labels: [
+    { text: 'Crystal', part: 'crystal', rim: [[0, 0, 16.95]] },
+    { text: 'Dial · Lapis', part: 'dial', rim: [[0, 0, 16.6]] },
+    { text: 'Case', part: 'case', rim: [[0, 0, 20]], after: 'mainplate' },
+    {
+      text: 'Movement',
+      part: 'gears',
+      // the three wheels (tools/assets/watch.js WHEELS)
+      rim: [
+        [-3.75, -6.495, 4.2],
+        [3.045, -7.693, 3.0],
+        [-9.482, -4.409, 2.2],
+      ],
+    },
+    { text: 'Rotor', part: 'rotor', rim: [[0, 0, 15]] },
+  ],
+  labelIn: 0.04,
+  labelRise: 6, // CSS px, from the left
+  // Text right edge, and the gap to the leader's start, as shares of the viewport width (§6, §9).
+  labelColumn: { portrait: 0.27, desktop: 0.34, gap: 0.015 },
+  leaderOpacity: 0.4,
+  labelsOut: [0, 0.08], // S5 local t
 };
 
 // §1.5 (v2.3). What must stay out of TikTok's UI zones in ?record portrait frames; the capture
