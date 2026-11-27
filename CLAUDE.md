@@ -33,8 +33,13 @@ backend stay as they are: don't touch them unless asked.
 ## Recording format
 - Primary viewport: 1080x1920 portrait (9:16). Design every section for it first;
   desktop second.
-- Watch and headline centred. Nothing important in the right 15% or bottom 20%
-  (TikTok UI covers it).
+- Watch and headline centred. TikTok UI covers the top 8%, right 15% and bottom 20%
+  (STORYBOARD §1.5, v2.3):
+  - MUST stay outside those zones: all text, the dial face, price/CTA, and the focal detail
+    of a macro shot (e.g. the crown at the S2 Bezel stop).
+  - MAY pass through: strap, case/lug edges, top-zone crops of lugs.
+  - scripts/capture.mjs checks this on every ?record portrait frame and fails the run on a
+    violation. A failing zone check is a failing loop.
 - Motion bold and slow enough to read on a phone. Every section must work as a still frame.
 - Dev-only window.__aaron.autoplay(seconds): smooth scripted scroll for 60fps recording.
 
@@ -42,7 +47,7 @@ backend stay as they are: don't touch them unless asked.
 1. npm run build passes.
 2. node scripts/capture.mjs → PNGs at progress 0, 0.1 … 1.0 at 1080x1920 (and 1440x900)
    + JSON (camera, part offsets, renderer.info). Read them.
-3. Compare against STORYBOARD.md and /refs. Check for flicker, invisible or intersecting
+3. capture.mjs must report "safe zones OK". Compare against STORYBOARD.md and /refs. Check for flicker, invisible or intersecting
    parts, bad framing, text overlap, anything in the TikTok UI zones.
 4. Check fps with Chrome DevTools MCP; target smooth 60fps on a laptop.
 Show me evidence (PNG paths, numbers). "Looks done" is not done.

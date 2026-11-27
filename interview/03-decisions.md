@@ -234,6 +234,15 @@ Trade-off: the Bezel stop is less of a macro shot (d 218 instead of 185).
 Say it in an interview: "The capture showed the copy sitting on the strap. I didn't nudge numbers until it looked fine: I measured, tried one candidate, put the before/after numbers in front of the designer, and changed the spec first, then the code."
 Where in code: `STORYBOARD.md` §0.4, `client/src/landing/storyboard.js` (`S2`)
 
+## Safe zones as rules the capture script enforces (v2.3)
+Problem: "nothing important in the right 15%" was checked by eye, and the S2 crown sat at x 96% through two review rounds.
+Options: A) keep eyeballing contact sheets; B) one box per frame for the whole watch; C) rules by category, checked per frame: text from DOM and 3D-text boxes, the dial always, a stop's focal part (the crown at Bezel) while it holds; strap and case edges may cross.
+Chose: C, with the rules in `storyboard.js` so the page and the checker read the same numbers, and `capture.mjs` exiting 1 on a violation.
+Why: B fails on every frame where the strap legitimately crosses the edge, so people learn to ignore it. Category rules say what actually matters. Boxes come from every vertex projected, because a bounding box overstates a tilted part by several %.
+Trade-off: a part or text that isn't registered with `__aaron` isn't checked; only captured progress values are checked.
+Say it in an interview: "I turned a design rule into a failing check. A negative test with the old Bezel framing fails with 'crown x 96.04% > 85%'."
+Where in code: `client/src/landing/storyboard.js` (`SAFE_ZONES`, `ZONE_RULES`, `focalRanges`), `scripts/capture.mjs` (`zoneViolations`), `client/src/dev/aaron.js` (`screenBox`)
+
 ## Every dependency, and why
 - `express`: routing. Version 5 passes async errors to the error handler.
 - `pg`: PostgreSQL driver.

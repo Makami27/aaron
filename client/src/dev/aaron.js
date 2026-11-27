@@ -87,34 +87,59 @@ function sectionAt(progress) {
 const box = new THREE.Box3();
 const corner = new THREE.Vector3();
 
+// Grows `extent` ([x0, y0, x1, y1] in % of the viewport) by one world-space point.
+function addPoint(extent, point, camera) {
+  corner.copy(point).project(camera);
+  const x = ((corner.x + 1) / 2) * 100;
+  const y = ((1 - corner.y) / 2) * 100;
+  extent[0] = Math.min(extent[0], x);
+  extent[1] = Math.min(extent[1], y);
+  extent[2] = Math.max(extent[2], x);
+  extent[3] = Math.max(extent[3], y);
+}
+
+function addBoxCorners(extent, worldBox, camera) {
+  for (let i = 0; i < 8; i++) {
+    const point = new THREE.Vector3(
+      i & 1 ? worldBox.max.x : worldBox.min.x,
+      i & 2 ? worldBox.max.y : worldBox.min.y,
+      i & 4 ? worldBox.max.z : worldBox.min.z,
+    );
+    addPoint(extent, point, camera);
+  }
+}
+
 // Where an object lands on screen, as % of the viewport (x from the left, y from the top),
-// so safe-zone and framing checks are numbers, not eyeballing.
+// so safe-zone and framing checks are numbers, not eyeballing. Meshes project every vertex
+// (exact, even for tilted parts, where a bounding box would read too big).
 function screenBox(object) {
   const { camera } = registry;
   if (!camera || !object.visible) return null;
-  // troika text draws instanced glyph quads, so its geometry bounds say nothing; use the ink box.
+  object.updateWorldMatrix(true, true);
+  const extent = [Infinity, Infinity, -Infinity, -Infinity];
+  // troika text draws instanced glyph quads, so its geometry says nothing; use the ink box.
   const inkBounds = object.textRenderInfo?.visibleBounds;
   if (inkBounds) {
     const [minX, minY, maxX, maxY] = inkBounds;
     box.set(new THREE.Vector3(minX, minY, 0), new THREE.Vector3(maxX, maxY, 0));
-    box.applyMatrix4(object.matrixWorld);
+    addBoxCorners(extent, box.applyMatrix4(object.matrixWorld), camera);
   } else {
-    box.setFromObject(object, true);
+    const vertex = new THREE.Vector3();
+    object.traverseVisible((mesh) => {
+      if (!mesh.isMesh) return;
+      if (mesh.isInstancedMesh) {
+        addBoxCorners(extent, box.setFromObject(mesh, true), camera);
+        return;
+      }
+      const positions = mesh.geometry.attributes.position;
+      for (let i = 0; i < positions.count; i++) {
+        vertex.fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld);
+        addPoint(extent, vertex, camera);
+      }
+    });
   }
-  if (box.isEmpty()) return null;
-  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
-  for (let i = 0; i < 8; i++) {
-    corner
-      .set(
-        i & 1 ? box.max.x : box.min.x,
-        i & 2 ? box.max.y : box.min.y,
-        i & 4 ? box.max.z : box.min.z,
-      )
-      .project(camera);
-    const x = ((corner.x + 1) / 2) * 100;
-    const y = ((1 - corner.y) / 2) * 100;
-    [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)];
-  }
+  if (extent[0] === Infinity) return null;
+  const [x0, y0, x1, y1] = extent;
   return { x0: round(x0), x1: round(x1), y0: round(y0), y1: round(y1) };
 }
 

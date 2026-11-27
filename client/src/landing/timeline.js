@@ -97,11 +97,12 @@ const xyz = ([x, y, z]) => ({ x, y, z });
 const LIGHT_KEYS = ['envRotationY', 'envIntensity', 'exposure'];
 const pick = (values, keys) => Object.fromEntries(keys.map((key) => [key, values[key]]));
 
-// One S2 move between two poses (§4): camera, target and orientation with `cameraEase`; light,
-// bloom threshold and crosshair with `lightEase`.
+// One S2 move between two poses (§4): watch position, camera, target and orientation with
+// `cameraEase`; light, bloom threshold and crosshair with `lightEase`.
 function addMove(timeline, rig, from, to, start, end, { cameraEase, lightEase }) {
   const { camera } = rig;
   const move = (target, a, b, ease) => addTween(timeline, target, a, b, start, end, ease);
+  move(rig.watch.position, xyz(from.watchPosition), xyz(to.watchPosition), cameraEase);
   move(camera.position, xyz(from.cameraPosition), xyz(to.cameraPosition), cameraEase);
   move(camera.target, xyz(from.cameraTarget), xyz(to.cameraTarget), cameraEase);
   addTurn(timeline, rig, from.orientation, to.orientation, start, end, cameraEase);
@@ -113,17 +114,6 @@ function addMove(timeline, rig, from, to, start, end, { cameraEase, lightEase })
 // S2: turn into each stop (no copy), then hold with a linear drift while its copy shows.
 function addS2(timeline, rig) {
   const p = (t) => at('s2', t);
-  const [firstTurnStart, firstTurnEnd] = S2.stops[0].turn;
-  addTween(
-    timeline,
-    rig.watch.position,
-    xyz(S2.start.watchPosition),
-    xyz(S2.watchPosition),
-    p(firstTurnStart),
-    p(firstTurnEnd),
-    'power2.inOut',
-  );
-
   let pose = S2.start;
   S2.stops.forEach((stop, i) => {
     const arrived = { ...pose, ...stop.from };

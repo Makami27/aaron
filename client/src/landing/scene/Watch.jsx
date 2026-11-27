@@ -62,6 +62,7 @@ export function splitWatch(gltfScene) {
   const [middle, bezelRing, rehaut, floor] = [...node.caseGroup.children];
 
   node.crystal.material = sapphire();
+  node.crown.name = 'crown'; // measured on its own: the focal detail at the Bezel stop
   const parts = {
     crystal: group('crystal', [node.crystal]),
     bezel: group('bezel', [bezelRing, rehaut]),
@@ -89,7 +90,8 @@ export function Watch({ rig, motionScale }) {
 
   useEffect(() => {
     const { head, strap, parts } = watch;
-    window.__aaron?.register({ parts: { watchRoot: root.current, head, strap, ...parts } });
+    const crown = parts.case.getObjectByName('crown');
+    window.__aaron?.register({ parts: { watchRoot: root.current, head, strap, ...parts, crown } });
   }, [watch]);
 
   useFrame(() => {

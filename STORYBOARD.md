@@ -1,6 +1,6 @@
 # AARON landing page: storyboard
 
-Status: **v2.2** (27 Nov 2026): v2 as approved with the edits in §0.2, plus the S1 framing fix in §0.3 and the S2 Bezel/copy fix in §0.4. Every number here is meant to be
+Status: **v2.3** (27 Nov 2026): v2 as approved with the edits in §0.2, plus the S1 framing fix in §0.3, the S2 Bezel/copy fix in §0.4 and the safe-zone rules + S2 fixes in §0.5. Every number here is meant to be
 built exactly. If a capture shows a number is wrong, change it here first (with the reason), then
 in code.
 
@@ -68,6 +68,23 @@ Extents are every vertex projected, % of the viewport:
 | Crosshair centre | x 50%, y 36% | x 50%, y 29.5% (through the bezel centre) | — | bezel centre y 29.4% |
 | Visitor copy number | own row above the title | on the title row, before the title | block y 66.0-85.8% | see §4 |
 
+### 0.5 v2.3: what the safe zones protect, and two S2 fixes (27 Nov 2026)
+
+Decision: §1.5 now says, by category, what must stay out of TikTok's zones, and `capture.mjs`
+checks it on every `?record` portrait frame (text boxes from the DOM and 3D text; dial, crown and
+CTA from projected vertices) and fails the run on a violation.
+
+| Number | v2.2 | v2.3 | Measured before | Measured after |
+|---|---|---|---|---|
+| Bezel `watchRoot` position | (0, 0, 0) | (-6.5, 0, 0), in the turn to Bezel; back to (0, 0, 0) in the turn to Finishing (camera ease) | crown x 85.5-96.0% (p 0.2) | crown x ≤ 83.2% over the hold; dial x 5.7-67.4%, y 11.3-47.5% |
+| Crosshair centre | x 50%, y 29.5% | x 36.5%, y 29.5% (still through the bezel centre) | — | dial centre x 36.5% |
+| Case env rotation y | 50° → 60° | 105° → 115° | dial centre mean rgb(184, 187, 207): the crystal mirrors a softbox | rgb(63, 82, 155) → rgb(58, 78, 152); the polished lugs catch the light |
+
+Bezel options tried: Y rotation alone barely moves the crown (-20° → 91.4%) and washes the dial
+(blue-red 103 → 51), so the smallest change is the 6.5 mm shift. For the Case stop, env 0°-5°
+also gives a deep dial, but the turn into it would sweep through the pale 30°-80° band; 105°-115°
+keeps the turn on to Bezel (115° → 90°) deep blue all the way.
+
 ---
 
 ## 1. Global rules
@@ -119,6 +136,10 @@ clock: `window.__aaron.frozenTime` when set (capture, record), otherwise the R3F
 - **Right 85-100%** (306-360 px): TikTok buttons. Nothing important; decorative lines may cross.
 - **Bottom 80-100%** (512-640 px): caption area. Text may pass through it faded (< 0.4 opacity) but
   never holds there.
+- **v2.3, by category.** MUST stay outside all three zones: all text (DOM and 3D, at opacity
+  ≥ 0.4), the dial face, price/CTA, and the focal detail of a macro shot while it holds (the crown
+  at the S2 Bezel stop). MAY pass through: strap, case/lug edges, top-zone crops of lugs.
+  `capture.mjs` checks every `?record` portrait frame and fails the run on a violation.
 - Text positions are the element's **centre** as % of the viewport (x from left, y from top).
 
 ### 1.6 Type
@@ -270,26 +291,27 @@ copy fades in and out; then the watch **turns** to the next stop with no copy on
 |---|---|---|---|
 | Turn to Case | 0.00-0.10 | moves; `watchRoot` (-3, 0, 0) → (0, 0, 0) (v2.1) | none |
 | Hold Case | 0.10-0.28 | drift | block 1 in 0.10-0.14, out 0.24-0.28 |
-| Turn to Bezel | 0.28-0.38 | moves | none |
+| Turn to Bezel | 0.28-0.38 | moves; `watchRoot` → (-6.5, 0, 0) (v2.3) | none |
 | Hold Bezel | 0.38-0.58 | drift | block 2 in 0.38-0.42, out 0.54-0.58 |
-| Turn to Finishing | 0.58-0.68 | moves | none |
+| Turn to Finishing | 0.58-0.68 | moves; `watchRoot` → (0, 0, 0) (v2.3) | none |
 | Hold Finishing | 0.68-1.00 | drift | block 3 in 0.68-0.72, out 0.92-0.96 |
 
 | Property | t 0 | t 0.10 → 0.28 (Case) | t 0.38 → 0.58 (Bezel) | t 0.68 → 1.00 (Finishing) |
 |---|---|---|---|---|
+| `watchRoot` position | (-3, 0, 0) | (0, 0, 0) | (-6.5, 0, 0) (v2.3: crown x ≤ 83.2%) | (0, 0, 0) |
 | Camera position | (0, -2, 250) | (0, 0, 230) | (0, 34, 212), elev. ≈ 14° (v2.2) | (0, -4, 200) → (0, -2, 230) |
 | Camera target | (0, -6, 0) | (0, -14, 0) | (0, -19, 0) (v2.2) | (0, -14, 0) → (0, -8, 0) |
 | Orientation (XYZ °) | (12, -40, 0) | (6, -62, 0) → (6, -65, 0): flank + crown | (-22, -18, 0) → (-22, -21, 0): dial tipped up, bezel in the highlight | (4, -78, 6) → (2, -84, 0): near side-on, brushed flank vs polished edge |
 | Part offsets | 0 | 0 | 0 | 0 |
-| Env rotation y | 20° | 50° → 60° | 90° → 100° | 125° → 140° |
+| Env rotation y | 20° | 105° → 115° (v2.3; was 50° → 60°) | 90° → 100° | 125° → 140° |
 | envMapIntensity / exposure | 1.05 / 1.0 | 1.1 / 1.05 | 1.15 / 1.05 | 1.1 / 1.05 → 1.0 / 1.0 |
 | Bloom | 0.25 / thr 0.9 | 0.25 / 0.9 | 0.25 / thr 0.88 | 0.25 / 0.9 |
-| Background | as S1 | as S1 | crosshair 0.6 (`#d3d9e6`, 1 px, through x 50%, y 29.5% (v2.2)) | crosshair 0.6 → 0 by t 1 |
+| Background | as S1 | as S1 | crosshair 0.6 (`#d3d9e6`, 1 px, through x 36.5%, y 29.5% (v2.3)) | crosshair 0.6 → 0 by t 1 |
 
 Turns: camera power2.inOut, slerp power2.inOut. Drifts (inside holds): linear.
 
 Framing: Case (d 230, 4.40 CSS px/mm): head 48 mm spans y 11.5-60.5%, centre 36%. Bezel (d 218.5,
-v2.2): bezel y 8.0-50.8%, centre 29.4%; head 4.8-56.6% (upper lugs cropped by the top zone); strap
+v2.2/2.3): bezel y 8.0-50.8%, centre (36.5%, 29.4%); crown x ≤ 83.2%; head 4.8-56.6% (upper lugs cropped by the top zone); strap
 ≤ 66.4%. Finishing (d 200): head y 10-66%.
 
 **Copy blocks (S2)**: DOM, fixed band, left-aligned, box x 8%-78% (29-281 px).

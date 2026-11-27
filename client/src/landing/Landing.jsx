@@ -115,13 +115,22 @@ export function Landing() {
       },
     });
     window.__aaron?.register({
+      rig, // dev experiments only: the timeline overwrites it whenever the playhead moves
       lenis: scroll.lenis,
       sections: SECTIONS.map(({ label, start, end }) => ({ name: label, start, end })),
       scrollLength: () => scroll.trigger.end - scroll.trigger.start,
     });
     return () => {
       scroll.stop();
-      window.__aaron?.unregister('lenis', 'sections', 'scrollLength', 'parts', 'target', 'dom');
+      window.__aaron?.unregister(
+        'lenis',
+        'sections',
+        'scrollLength',
+        'parts',
+        'target',
+        'dom',
+        'rig',
+      );
     };
   }, [timeline, rig, prefersStill]);
 

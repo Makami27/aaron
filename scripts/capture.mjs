@@ -2,6 +2,9 @@
 // in TikTok portrait (360x640 @3x = 1080x1920, ?record mode) and desktop (1440x900, visitor mode).
 // For every frame it saves a PNG and what window.__aaron.dump() reported (camera, parts,
 // renderer.info), then a contact sheet with the TikTok safe zones drawn on.
+// In ?record portrait it also checks STORYBOARD §1.5's zone rules on every frame (text from the
+// DOM and 3D text boxes; dial and focal parts from projected vertices) and exits with code 1 if
+// anything that must stay clear of TikTok's UI is inside it.
 //
 // Needs the Vite dev server (window.__aaron only exists in dev): npm run dev:client
 // Usage: node scripts/capture.mjs [--url http://localhost:5173/] [--only portrait|desktop]
@@ -22,9 +25,7 @@ import {
   openLanding,
   webglRendererName,
 } from './lib/browser.mjs';
-
-// The share of a portrait frame that TikTok's own interface covers.
-const SAFE_ZONES = { top: 0.08, right: 0.15, bottom: 0.2 };
+import { SAFE_ZONES, ZONE_RULES, focalRanges } from '../client/src/landing/storyboard.js';
 
 const { values: options } = parseArgs({
   options: {
@@ -55,6 +56,56 @@ const progressList = [...Array.from({ length: steps + 1 }, (_, i) => i / steps),
 const isStep = (progress) => Math.abs(progress * steps - Math.round(progress * steps)) < 1e-9;
 const label = (progress) => (isStep(progress) ? progress.toFixed(1) : String(progress));
 
+// The rectangle (in % of the viewport) that zone-checked things must stay inside.
+const SAFE_RECT = {
+  x0: 0,
+  x1: (1 - SAFE_ZONES.right) * 100,
+  y0: SAFE_ZONES.top * 100,
+  y1: (1 - SAFE_ZONES.bottom) * 100,
+};
+const FOCAL = focalRanges();
+const EPSILON = 1e-6;
+
+// Everything in one frame that must stay out of TikTok's zones, by category.
+function zoneSubjects(dump, progress) {
+  const subjects = [];
+  for (const [name, text] of Object.entries(dump.dom ?? {})) {
+    if (text.opacity >= ZONE_RULES.textMinOpacity && text.screen) {
+      subjects.push({ category: 'text', name, opacity: text.opacity, screen: text.screen });
+    }
+  }
+  for (const [name, part] of Object.entries(dump.parts ?? {})) {
+    const opacity = part.fillOpacity;
+    if (opacity !== undefined && opacity >= ZONE_RULES.textMinOpacity && part.screen) {
+      subjects.push({ category: 'text (3D)', name, opacity, screen: part.screen });
+    }
+  }
+  const parts = [
+    ...ZONE_RULES.alwaysParts.map((name) => ({ name, category: 'part' })),
+    ...FOCAL.filter(({ from, to }) => progress >= from - EPSILON && progress <= to + EPSILON).map(
+      ({ part, stop }) => ({ name: part, category: `focal (${stop})` }),
+    ),
+  ];
+  for (const { name, category } of parts) {
+    const part = dump.parts?.[name];
+    if (part?.visible && part.screen) subjects.push({ category, name, screen: part.screen });
+  }
+  return subjects;
+}
+
+function zoneViolations(dump, progress) {
+  return zoneSubjects(dump, progress).flatMap((subject) => {
+    const { x0, x1, y0, y1 } = subject.screen;
+    const breaks = [
+      x0 < SAFE_RECT.x0 && `left edge x ${x0}% < 0%`,
+      x1 > SAFE_RECT.x1 && `x ${x1}% > ${SAFE_RECT.x1}% (right zone)`,
+      y0 < SAFE_RECT.y0 && `y ${y0}% < ${SAFE_RECT.y0}% (top zone)`,
+      y1 > SAFE_RECT.y1 && `y ${y1}% > ${SAFE_RECT.y1}% (bottom zone)`,
+    ].filter(Boolean);
+    return breaks.map((problem) => ({ progress, ...subject, problem }));
+  });
+}
+
 function contactSheetHtml(title, viewport, frames) {
   const thumbWidth = viewport.width > viewport.height ? 340 : 230;
   const zone = viewport.safeZones
@@ -64,9 +115,9 @@ function contactSheetHtml(title, viewport, frames) {
     : '';
   const cells = frames
     .map(
-      ({ progress, file }) => `
+      ({ progress, file, zones }) => `
       <figure><div class="f"><img src="${file}">${zone}</div>
-      <figcaption>p ${label(progress)}</figcaption></figure>`,
+      <figcaption>p ${label(progress)}${zones?.length ? ' <b class="bad">ZONE ✗</b>' : ''}</figcaption></figure>`,
     )
     .join('');
   return `<!doctype html><meta charset="utf-8"><title>${title}</title>
@@ -79,6 +130,7 @@ function contactSheetHtml(title, viewport, frames) {
     img { width: 100%; height: 100%; display: block; }
     .z { position: absolute; background: rgba(255, 0, 60, 0.22); outline: 1px solid rgba(255,0,60,.7); }
     figcaption { padding-top: 4px; }
+    .bad { color: #ff5c7a; }
   </style>
   <h1>${title}${viewport.safeZones ? ' — red = TikTok UI zones' : ''}</h1>
   <main>${cells}</main>`;
@@ -96,6 +148,8 @@ async function captureViewport(browser, name, viewport) {
     Number(options.ready),
   );
   await page.evaluate((seconds) => window.__aaron.freezeTime(seconds), Number(options.time));
+  // TikTok's UI only covers the recorded video, so only ?record portrait frames are checked.
+  const checksZones = viewport.safeZones && viewport.isRecordMode;
 
   const frames = [];
   for (const progress of progressList) {
@@ -104,8 +158,9 @@ async function captureViewport(browser, name, viewport) {
     const dump = await page.evaluate(() => window.__aaron.dump());
     const file = `p${label(progress)}.png`;
     await page.screenshot({ path: resolve(dir, file) });
-    frames.push({ progress, file, dump });
-    console.log(`${name} p ${label(progress)} → ${file}`);
+    const zones = checksZones ? zoneViolations(dump, progress) : null;
+    frames.push({ progress, file, dump, zones });
+    console.log(`${name} p ${label(progress)} → ${file}${zones?.length ? ' ZONE ✗' : ''}`);
   }
 
   let autoplay = null;
@@ -125,6 +180,7 @@ async function captureViewport(browser, name, viewport) {
     canvasReady: isReady,
     sceneTime: Number(options.time),
     sections: await page.evaluate(() => window.__aaron.sections()),
+    zoneCheck: checksZones ? { safeRect: SAFE_RECT, rules: ZONE_RULES, focal: FOCAL } : null,
     frames,
     autoplay,
     console: problems,
@@ -139,7 +195,8 @@ async function captureViewport(browser, name, viewport) {
   await sheet.goto(pathToFileURL(resolve(dir, 'contact.html')).href, { waitUntil: 'load' });
   await sheet.screenshot({ path: resolve(dir, 'contact.png'), fullPage: true });
   await sheet.close();
-  return { name, dir, isReady, problems: problems.length };
+  const violations = frames.flatMap((frame) => frame.zones ?? []);
+  return { name, dir, isReady, problems: problems.length, checksZones, violations };
 }
 
 const browser = await openChrome();
@@ -150,6 +207,18 @@ try {
     console.log(
       `${result.name}: ${result.dir} (canvas ready: ${result.isReady}, console warnings/errors: ${result.problems})`,
     );
+    if (!result.checksZones) continue;
+    if (result.violations.length === 0) {
+      console.log(
+        `${result.name}: safe zones OK (text, ${ZONE_RULES.alwaysParts.join(', ')}, focal parts)`,
+      );
+      continue;
+    }
+    process.exitCode = 1;
+    console.error(`${result.name}: ${result.violations.length} safe-zone violation(s):`);
+    for (const v of result.violations) {
+      console.error(`  p ${label(v.progress)} ${v.category} "${v.name}": ${v.problem}`);
+    }
   }
 } finally {
   await browser.close();

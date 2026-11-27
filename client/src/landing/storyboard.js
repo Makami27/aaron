@@ -92,31 +92,36 @@ export const S2 = {
     threshold: S1.bloom.threshold,
     crosshair: 0,
   },
-  // v2.1: the whole watch re-centres from S1's x -3 mm during the first turn.
-  watchPosition: [0, 0, 0],
   stops: [
     {
       name: 'case',
       turn: [0.0, 0.1],
       hold: [0.1, 0.28],
       from: {
+        // v2.1: the whole watch re-centres from S1's x -3 mm during the first turn.
+        watchPosition: [0, 0, 0],
         cameraPosition: [0, 0, 230],
         cameraTarget: [0, -14, 0],
         orientation: [6, -62, 0],
-        envRotationY: 50,
+        // v2.3: was 50 → 60, where the crystal reflected a softbox and the dial read pale.
+        envRotationY: 105,
         envIntensity: 1.1,
         exposure: 1.05,
         threshold: 0.9,
         crosshair: 0,
       },
-      to: { orientation: [6, -65, 0], envRotationY: 60 },
+      to: { orientation: [6, -65, 0], envRotationY: 115 },
       copy: { in: [0.1, 0.14], out: [0.24, 0.28] },
     },
     {
       name: 'bezel',
       turn: [0.28, 0.38],
       hold: [0.38, 0.58],
+      // v2.3: the crown is this macro shot's focal detail, so it must stay out of TikTok's zones.
+      focal: ['crown'],
       from: {
+        // v2.3: 6.5 mm left, so the crown ends at x ≤ 83.2% (was 96%).
+        watchPosition: [-6.5, 0, 0],
         // v2.2: was (0, 34, 180) → (0, -11, 0); the strap hung behind the copy.
         cameraPosition: [0, 34, 212], // elevation ≈ 14°, d ≈ 218.5
         cameraTarget: [0, -19, 0],
@@ -135,6 +140,7 @@ export const S2 = {
       turn: [0.58, 0.68],
       hold: [0.68, 1.0],
       from: {
+        watchPosition: [0, 0, 0],
         cameraPosition: [0, -4, 200],
         cameraTarget: [0, -14, 0],
         orientation: [4, -78, 6],
@@ -158,7 +164,8 @@ export const S2 = {
   ],
   bloom: 0.25,
   // 1 CSS px #d3d9e6 lines through this screen point (x, y from the top), opacity `crosshair`.
-  crosshairCentre: [0.5, 0.295], // v2.2: through the Bezel stop's bezel centre (was y 36%)
+  // Through the Bezel stop's bezel centre: v2.2 y 36% → 29.5%; v2.3 x 50% → 36.5% (watch shift).
+  crosshairCentre: [0.365, 0.295],
   copyRise: 8, // CSS px: in from +8 px, out to -8 px
   // Copy text (§4). ?record shows title + fact; visitors number + title + sentence.
   copy: [
@@ -184,6 +191,27 @@ export const S2 = {
     },
   ],
 };
+
+// §1.5 (v2.3). What must stay out of TikTok's UI zones in ?record portrait frames; the capture
+// script checks every frame and fails the run on a violation.
+//  - text (DOM and 3D) at opacity ≥ textMinOpacity: it may only pass through a zone faded;
+//  - `alwaysParts` (projected vertices) on every frame;
+//  - a stop's `focal` parts while that stop holds.
+// Strap, case/lug edges and top-zone crops of lugs may pass through.
+export const SAFE_ZONES = { top: 0.08, right: 0.15, bottom: 0.2 };
+export const ZONE_RULES = { textMinOpacity: 0.4, alwaysParts: ['dial'] };
+
+// Global p ranges in which a part is a focal detail (from the S2 stops' `focal` lists).
+export function focalRanges() {
+  return S2.stops.flatMap((stop) =>
+    (stop.focal ?? []).map((part) => ({
+      part,
+      stop: stop.name,
+      from: at('s2', stop.hold[0]),
+      to: at('s2', stop.hold[1]),
+    })),
+  );
+}
 
 // §1.10. Rendering quality. `full` for ?record, recording and captures (frame by frame, so speed
 // doesn't matter); `live` for visitors, tuned for real-time frame rate.
