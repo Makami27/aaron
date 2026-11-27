@@ -79,11 +79,18 @@ CTA from projected vertices) and fails the run on a violation.
 | Bezel `watchRoot` position | (0, 0, 0) | (-6.5, 0, 0), in the turn to Bezel; back to (0, 0, 0) in the turn to Finishing (camera ease) | crown x 85.5-96.0% (p 0.2) | crown x ≤ 83.2% over the hold; dial x 5.7-67.4%, y 11.3-47.5% |
 | Crosshair centre | x 50%, y 29.5% | x 36.5%, y 29.5% (still through the bezel centre) | — | dial centre x 36.5% |
 | Case env rotation y | 50° → 60° | 105° → 115° | dial centre mean rgb(184, 187, 207): the crystal mirrors a softbox | rgb(63, 82, 155) → rgb(58, 78, 152); the polished lugs catch the light |
+| Finishing env rotation y (added after review) | 125° → 140° | 180° → 140° (the end stays S3's t 0 value) | p 0.25 rgb(190, 191, 199), p 0.27 rgb(213, 214, 216), p 0.30 rgb(117, 121, 135) | p 0.25 rgb(74, 86, 140), p 0.27 rgb(93, 103, 147), p 0.30 rgb(119, 124, 146) |
 
 Bezel options tried: Y rotation alone barely moves the crown (-20° → 91.4%) and washes the dial
 (blue-red 103 → 51), so the smallest change is the 6.5 mm shift. For the Case stop, env 0°-5°
 also gives a deep dial, but the turn into it would sweep through the pale 30°-80° band; 105°-115°
 keeps the turn on to Bezel (115° → 90°) deep blue all the way.
+
+Finishing limit: from about p 0.29 the near-side-on orientation ((4, -78, 6) → (2, -84, 0)) puts the
+dial behind the bezel; only a sliver shows, and no env rotation from 0° to 330° lifts it (blue-red
+≤ 15 at p 0.32 for every value). The hold starts deep blue (blue-red 66 at p 0.25) and fades to
+steel as the flank takes over. A deeper dial late in the hold would need a less side-on orientation
+(open).
 
 ---
 
@@ -303,7 +310,7 @@ copy fades in and out; then the watch **turns** to the next stop with no copy on
 | Camera target | (0, -6, 0) | (0, -14, 0) | (0, -19, 0) (v2.2) | (0, -14, 0) → (0, -8, 0) |
 | Orientation (XYZ °) | (12, -40, 0) | (6, -62, 0) → (6, -65, 0): flank + crown | (-22, -18, 0) → (-22, -21, 0): dial tipped up, bezel in the highlight | (4, -78, 6) → (2, -84, 0): near side-on, brushed flank vs polished edge |
 | Part offsets | 0 | 0 | 0 | 0 |
-| Env rotation y | 20° | 105° → 115° (v2.3; was 50° → 60°) | 90° → 100° | 125° → 140° |
+| Env rotation y | 20° | 105° → 115° (v2.3; was 50° → 60°) | 90° → 100° | 180° → 140° (v2.3; was 125° → 140°) |
 | envMapIntensity / exposure | 1.05 / 1.0 | 1.1 / 1.05 | 1.15 / 1.05 | 1.1 / 1.05 → 1.0 / 1.0 |
 | Bloom | 0.25 / thr 0.9 | 0.25 / 0.9 | 0.25 / thr 0.88 | 0.25 / 0.9 |
 | Background | as S1 | as S1 | crosshair 0.6 (`#d3d9e6`, 1 px, through x 36.5%, y 29.5% (v2.3)) | crosshair 0.6 → 0 by t 1 |

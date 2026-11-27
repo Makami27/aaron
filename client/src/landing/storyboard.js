@@ -144,7 +144,8 @@ export const S2 = {
         cameraPosition: [0, -4, 200],
         cameraTarget: [0, -14, 0],
         orientation: [4, -78, 6],
-        envRotationY: 125,
+        // v2.3: was 125 → 140 (pale dial); now drifts back from 180 to S3's 140.
+        envRotationY: 180,
         envIntensity: 1.1,
         exposure: 1.05,
         threshold: 0.9,

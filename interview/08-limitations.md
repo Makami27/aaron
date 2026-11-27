@@ -32,6 +32,9 @@
   on a phone, or with S2-S6 built.
 - **The safe-zone check only sees what is registered.** Text must be in `__aaron`'s `dom` map (or be a 3D word),
   and a focal part must be a named, registered part; something new that isn't registered isn't checked.
+- **The S2 Finishing dial fades to steel late in the hold.** From about p 0.29 the near-side-on pose hides the
+  dial behind the bezel, and no environment rotation brings the blue back (measured at every 30°). Fixing it
+  would mean a less side-on pose, which is a storyboard decision.
 - **Zone checks run only on the captured progress values** (every 0.1 plus the extras), not on every frame of a
   recording.
 - **No ffmpeg on the build machine**, so `scripts/record.mjs` stops at the PNG frames and prints the command.
