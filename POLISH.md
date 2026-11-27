@@ -1,7 +1,7 @@
 # AARON landing page: polish list
 
-Small visual fixes found in review. They don't block the section they belong to (S2 and S3 were accepted at
-`2121daf` and `709f375`); each needs its STORYBOARD number (if any) agreed before it is built, then a capture as
+Small visual fixes found in review. They don't block the section they belong to (S2, S3 and S4 were accepted at
+`2121daf`, `709f375` and `a3df3ca`); each needs its STORYBOARD number (if any) agreed before it is built, then a capture as
 proof. Positions are % of the 360x640 @3x frame (x from the left, y from the top).
 
 | # | Section, p | Mode | Problem | Status |
@@ -11,6 +11,8 @@ proof. Positions are % of the 360x640 @3x frame (x from the left, y from the top
 | 3 | S2 stops, S3 hold | `?record` | Sublines may be too small to read on a phone | open: needs a phone check |
 | 4 | S1, p 0.0 | both | Final "I" of LAZULI touches the right TikTok zone | open |
 | 5 | S3, p 0.33-0.34 | both | Strap ring cut off at the right edge before it centres | watch: fix only if it looks wrong in motion |
+| 6 | S4 labels, p ≈ 0.6-0.66 | both | Leader lines too faint to survive on a phone | open |
+| 7 | S4 hold, p ≈ 0.6-0.66 | both | Mainplate still partly inside the case ring | open: if there's time |
 
 ## 1. Crown face is a flat white disc at p 0.25
 
@@ -77,4 +79,25 @@ proof. Positions are % of the 360x640 @3x frame (x from the left, y from the top
 - Fix only if it looks wrong in motion (check an S2-S3 recording). If so, start the `watchRoot`
   move earlier in S3 (t 0 → 0.35 is power2.inOut; power1.inOut or an earlier start would get the
   ring on screen sooner).
+
+## 6. S4 leader lines are too faint for a phone
+
+- Now (`a3df3ca`): `.landing-leaders line` is 1 px CSS (3 px at 1080 wide), `#10173a` at 40%
+  opacity (STORYBOARD §6). On a phone after TikTok compression a 3 px line at 40% on the light-grey
+  S4 background tends to break up.
+- Proposal: 1.5 px CSS (4.5 px at 1080) at 70% opacity, same colour; the label text stays as it is.
+  This is a STORYBOARD §6 number, so agree it before building.
+- Done when: in a full-quality capture at p 0.64 every leader is continuous from label to part at
+  1080x1920, and an S4 clip re-encoded at ~4 Mb/s still shows all seven lines.
+
+## 7. S4 mainplate still partly inside the case ring
+
+- Now (`a3df3ca`, v2.5): `mainplate` offset -18 mm; at the hold it is about 57% visible below the
+  case ring (STORYBOARD §0, v2.5 table). The rest of the movement clears it (gears ~98%, bridges ~82%).
+- Proposal, if there's time: drop the mainplate a few mm (e.g. -18 → -22 mm) and check the
+  12 mm-ish spacing to `gears` and the label gap (≥ 58 CSS px) still hold; shift `gears`,
+  `bridges`, `rotor` and `caseback` by the same amount if they get too close. STORYBOARD §2 number:
+  agree before building.
+- Done when: at p 0.64 the mainplate is ≥ 80% visible, the labels stay ≥ 58 CSS px apart and inside
+  the safe zones, and "safe zones OK" still prints.
 
