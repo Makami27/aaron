@@ -5,7 +5,7 @@
 //
 // Needs the Vite dev server: npm run dev:client
 // Usage: node scripts/record.mjs [--seconds 30] [--fps 60] [--from 1] [--to 6] [--name full]
-//          [--url http://localhost:5173/] [--out recordings] [--start-time <s>]
+//          [--url http://localhost:5173/] [--out recordings] [--start-time <s>] [--resume]
 //   Short clip of the exploded view: node scripts/record.mjs --seconds 12 --from 4 --to 4 --name s4
 //
 // A full run (S1 to the end) is a loop (STORYBOARD §8, v2.7): its last frame (p 1) must equal its
@@ -14,6 +14,7 @@
 // sway (§3). So the clock starts after the intro, at the time where the sway (yaw 9 s, pitch 13 s
 // periods) is the same on the first and the last frame. Clips start at 0, with the intro.
 import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { mkdir, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -31,6 +32,7 @@ const { values: options } = parseArgs({
     name: { type: 'string' },
     ready: { type: 'string', default: '30000' },
     'start-time': { type: 'string' },
+    resume: { type: 'boolean', default: false },
   },
 });
 
@@ -96,18 +98,36 @@ const ffmpegArgs = [
   videoPath,
 ];
 
-await rm(framesDir, { recursive: true, force: true });
+// --resume keeps the frames already written (every frame depends only on its clock time and
+// progress, so the rest of the run renders exactly as it would have).
+if (!options.resume) await rm(framesDir, { recursive: true, force: true });
 await mkdir(framesDir, { recursive: true });
+const framePath = (i) => resolve(framesDir, `${String(i).padStart(5, '0')}.png`);
+let firstFrame = 0;
+while (options.resume && firstFrame < frameCount && existsSync(framePath(firstFrame))) firstFrame++;
 
 const browser = await openChrome();
+const url = landingUrl(options.url, true);
 let problems = [];
-try {
-  const url = landingUrl(options.url, true);
-  const landing = await openLanding(browser, PORTRAIT, url, Number(options.ready));
-  const { page } = landing;
-  problems = landing.problems;
-  if (!landing.isReady) console.warn('The canvas did not report ready; recording anyway.');
+let landing = null;
 
+// Opens (or reopens) the page. The dev server's client reloads the page if its connection drops,
+// for example when the machine sleeps and wakes; the run then reopens it and carries on.
+async function open() {
+  await landing?.context.close().catch(() => {});
+  landing = await openLanding(browser, PORTRAIT, url, Number(options.ready));
+  problems.push(...landing.problems);
+  if (!landing.isReady) console.warn('The canvas did not report ready; recording anyway.');
+  return landing.page;
+}
+
+const isPageGone = (error) =>
+  /Execution context was destroyed|Target (page, context or browser )?closed|navigat/i.test(
+    error.message,
+  );
+
+try {
+  let page = await open();
   const { from, to } = await page.evaluate(
     ([a, b]) => window.__aaron.range(a, b),
     [fromSection, toSection],
@@ -122,10 +142,12 @@ try {
       `Loop: scene clock starts at ${startTime.toFixed(6)} s (sway mismatch first/last frame ${loop.mismatchDegrees.toExponential(2)}°)`,
     );
   }
-  console.log(`Recording ${frameCount} frames, progress ${from} → ${to}, into ${framesDir}`);
+  console.log(
+    `Recording ${frameCount} frames from frame ${firstFrame}, progress ${from} → ${to}, into ${framesDir}`,
+  );
   const startedAt = Date.now();
 
-  for (let i = 0; i < frameCount; i++) {
+  const renderFrame = async (i) => {
     const f = frameCount === 1 ? 0 : i / (frameCount - 1);
     await page.evaluate(
       async ({ time, f, from, to }) => {
@@ -135,13 +157,26 @@ try {
       { time: startTime + i / fps, f, from, to },
     );
     // Nothing here is real time, so a slow frame on a busy machine just waits (2 min, then one
-    // retry) instead of aborting a 20-minute recording.
-    const path = resolve(framesDir, `${String(i).padStart(5, '0')}.png`);
+    // retry) instead of aborting a long recording.
     try {
-      await page.screenshot({ path, timeout: SCREENSHOT_TIMEOUT_MS });
+      await page.screenshot({ path: framePath(i), timeout: SCREENSHOT_TIMEOUT_MS });
     } catch (error) {
+      if (isPageGone(error)) throw error;
       console.warn(`frame ${i}: ${error.message.split('\n')[0]}; retrying once`);
-      await page.screenshot({ path, timeout: SCREENSHOT_TIMEOUT_MS });
+      await page.screenshot({ path: framePath(i), timeout: SCREENSHOT_TIMEOUT_MS });
+    }
+  };
+
+  for (let i = firstFrame; i < frameCount; i++) {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await renderFrame(i);
+        break;
+      } catch (error) {
+        if (!isPageGone(error) || attempt >= 3) throw error;
+        console.warn(`frame ${i}: the page went away (${error.message.split('\n')[0]}); reopening`);
+        page = await open();
+      }
     }
     if (i % fps === 0) {
       const seconds = ((Date.now() - startedAt) / 1000).toFixed(0);
