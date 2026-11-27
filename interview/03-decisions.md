@@ -269,6 +269,23 @@ Chose: the stagger, offsets and label rules live in `storyboard.js` (`S4`); each
 Trade-off: labels track the 3D scene in the render loop, so they're one more thing that runs every frame; it's five projections of a few dozen points.
 Where in code: `client/src/landing/timeline.js` (`addS4`), `client/src/landing/scene/Watch.jsx` (`placeLabels`), `client/src/landing/ExplodeLabels.jsx`
 
+## Clock-driven motion that eases in, stays reproducible and survives scrolling back (S5)
+Problem: in S5 the rotor (2.2 rad/s), the wheels and the balance start moving as the section starts, from the scene clock (so a frozen clock gives the same capture every time). The obvious formula, angle = speed × weight(scroll) × clock, whips the rotor round several turns while the weight eases in, because the clock is already at 20-30 s by S5.
+Chose: the balance is a bounded swing, so its amplitude can simply ease in (150° × weight × sin(2π·1.5·t)). Rotor and wheel angles are integrated instead: each frame adds speed × weight × Δclock. Captures freeze the clock (Δ = 0), and the recorder steps the frozen clock frame by frame, so both stay reproducible. Scrolling back towards S4, the angles are wrapped to ±π (a full turn is invisible) and scaled down with the weight, so the S4 hold looks the same however you reached it.
+Trade-off: a still capture never shows the clock's share of the rotor's turn, only the scroll's (2π × t). The recording shows both.
+Where in code: `client/src/landing/scene/Watch.jsx` (`WatchRig`, the S5 motion block), `client/src/landing/storyboard.js` (`S5`)
+
+## Exits in world space, and a 9,000-point vortex in one draw call (S5)
+Problem: the storyboard sends the dial side "out the top" and the case "out the bottom" with offsets along the watch's own axis, but the head flips 130° at the same time, so those offsets would turn round and sweep the dial back through the middle of the frame. And 9,000 particles must circle and rise every frame on a laptop GPU.
+Chose: the exits run in world space (straight up and down on screen), converted into the watch's frame each frame like the strap's drop; the parts keep their exploded offsets while the head turns. The particles are one `Points` object: radius, height, size and colour are fixed attributes from a seeded generator, and the vertex shader turns and lifts them from two uniforms, so the CPU does nothing per point. Outside S5 its draw range is 0, but the object stays in the scene so the loader still precompiles its shader. The rim lights always exist at intensity 0, because adding a light later changes every shader's light count and recompiles them mid-scroll.
+Where in code: `client/src/landing/scene/Watch.jsx`, `client/src/landing/scene/Particles.jsx`, `client/src/landing/scene/Studio.jsx`
+
+## Finding the cause of a white-out by switching one thing off at a time (S5, v2.6)
+Problem: in the dark S5 frame the steel plates read as flat white (L 232) and outshone the gold rotor, the section's subject. Three suspects: the new rim lights, the strong bloom, the environment.
+Chose: measure, don't guess. At p 0.8 the script set each suspect to zero in turn and sampled the same pixels: rim lights off changed nothing (232 → 231), bloom off took 24 off, environment off turned everything black. So the flat plates were mirroring one large softbox. Rotating the environment couldn't help, because the rotor is parallel to the plates and mirrors the same panel, and gold reflects less light than steel. A per-material reflection strength isn't available either: with a scene environment, three replaces each material's `envMapIntensity` with the scene's. The smallest fix was the steel's own colour (for a metal, its reflectance), eased to 0.55 with the S5 light: mainplate 177, bridges 188, rotor 204, now the brightest part. It's a uniform change, so no shader recompiles.
+Say it in an interview: "I turned 'it looks blown out' into three A/B renders and a pixel sample, which showed it was the environment, not the bloom everyone blames, and then fixed it with one material value."
+Where in code: `client/src/landing/scene/Watch.jsx` (`steel`), `client/src/landing/storyboard.js` (`S5.to.steel`), `STORYBOARD.md` §0.8
+
 ## Every dependency, and why
 - `express`: routing. Version 5 passes async errors to the error handler.
 - `pg`: PostgreSQL driver.

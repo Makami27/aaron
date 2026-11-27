@@ -1,4 +1,5 @@
 // Post-processing chain (§1.7): studio background → bloom → ACES tone mapping → vignette → grain.
+// Bloom stays ≤ 0.25 except in S5, which turns it up to 1.1 (threshold 0.55, radius 0.75).
 // Every value is read from the rig each frame.
 import { useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -34,6 +35,7 @@ export function Effects({ rig, quality }) {
       bloom.current.intensity = rig.post.bloom;
       bloom.current.luminanceMaterial.threshold = rig.post.threshold;
       bloom.current.luminanceMaterial.smoothing = rig.post.smoothing;
+      bloom.current.mipmapBlurPass.radius = rig.post.radius;
     }
     if (vignette.current) vignette.current.darkness = rig.post.vignette;
   });

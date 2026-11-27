@@ -25,7 +25,12 @@ import {
   openLanding,
   webglRendererName,
 } from './lib/browser.mjs';
-import { SAFE_ZONES, ZONE_RULES, focalRanges } from '../client/src/landing/storyboard.js';
+import {
+  EXIT_PASS,
+  SAFE_ZONES,
+  ZONE_RULES,
+  focalRanges,
+} from '../client/src/landing/storyboard.js';
 
 const { values: options } = parseArgs({
   options: {
@@ -80,8 +85,15 @@ function zoneSubjects(dump, progress) {
       subjects.push({ category: 'text (3D)', name, opacity, screen: part.screen });
     }
   }
+  // v2.6: S5's outer parts may pass through the zones while they leave (S5 t 0-0.3).
+  const isExiting = (name) =>
+    EXIT_PASS.parts.includes(name) &&
+    progress >= EXIT_PASS.from - EPSILON &&
+    progress <= EXIT_PASS.to + EPSILON;
   const parts = [
-    ...ZONE_RULES.alwaysParts.map((name) => ({ name, category: 'part' })),
+    ...ZONE_RULES.alwaysParts
+      .filter((name) => !isExiting(name))
+      .map((name) => ({ name, category: 'part' })),
     ...FOCAL.filter(({ from, to }) => progress >= from - EPSILON && progress <= to + EPSILON).map(
       ({ part, stop }) => ({ name: part, category: `focal (${stop})` }),
     ),
@@ -96,6 +108,8 @@ function zoneSubjects(dump, progress) {
 function zoneViolations(dump, progress) {
   return zoneSubjects(dump, progress).flatMap((subject) => {
     const { x0, x1, y0, y1 } = subject.screen;
+    // Entirely outside the frame (S5's outer parts after they leave): not under TikTok's UI.
+    if (x1 < 0 || x0 > 100 || y1 < 0 || y0 > 100) return [];
     const breaks = [
       x0 < SAFE_RECT.x0 && `left edge x ${x0}% < 0%`,
       x1 > SAFE_RECT.x1 && `x ${x1}% > ${SAFE_RECT.x1}% (right zone)`,
@@ -180,7 +194,9 @@ async function captureViewport(browser, name, viewport) {
     canvasReady: isReady,
     sceneTime: Number(options.time),
     sections: await page.evaluate(() => window.__aaron.sections()),
-    zoneCheck: checksZones ? { safeRect: SAFE_RECT, rules: ZONE_RULES, focal: FOCAL } : null,
+    zoneCheck: checksZones
+      ? { safeRect: SAFE_RECT, rules: ZONE_RULES, focal: FOCAL, exitPass: EXIT_PASS }
+      : null,
     frames,
     autoplay,
     console: problems,

@@ -6,6 +6,7 @@ import { AaronProbe } from '../../dev/AaronProbe.jsx';
 import { FOV, S1 } from '../storyboard.js';
 import { Effects } from './Effects.jsx';
 import { HeroWords } from './HeroWords.jsx';
+import { Particles } from './Particles.jsx';
 import { ProgressRing } from './ProgressRing.jsx';
 import { Studio } from './Studio.jsx';
 import { VerticalWord } from './VerticalWord.jsx';
@@ -88,6 +89,7 @@ export default function LandingCanvas({ rig, quality, motionScale, labels, onRea
         <HeroWords rig={rig} skipIntro={motionScale === 0} />
         <VerticalWord rig={rig} />
         <ProgressRing rig={rig} />
+        <Particles rig={rig} motionScale={motionScale} />
         <Effects rig={rig} quality={quality} />
         <WhenCompiled onReady={onReady} />
       </Suspense>

@@ -34,6 +34,9 @@ export function createRig() {
       envIntensity: S1.start.envIntensity,
       exposure: S1.start.exposure,
       key: S1.keyLight.intensity,
+      warm: 0, // S5 rim lights (§7)
+      cool: 0,
+      steel: 1, // S5: share of the steel plates' colour (§7, v2.6)
       keyPosition: new THREE.Vector3(...S1.keyLight.position),
     },
     background: {
@@ -48,6 +51,7 @@ export function createRig() {
       bloom: S1.bloom.intensity,
       threshold: S1.bloom.threshold,
       smoothing: S1.bloom.smoothing,
+      radius: S1.bloom.radius,
       vignette: S1.vignette.darkness,
     },
     ring: { opacity: 1, arcOpacity: 1 },
@@ -60,6 +64,19 @@ export function createRig() {
     vertical: { y: S3.vertical.y.enter, opacity: 0 },
     // S3 "Slim profile" copy: opacity and vertical offset in CSS px, as the S2 blocks.
     profileCopy: { opacity: 0, y: S2.copyRise },
+    // S5 (§7). `exit.u` = how far the outer parts are along their world-space exit (eased 0-1),
+    // `exit.opacity` their fade. `movement.motion` scales rotor/gear speed and balance amplitude;
+    // `rotorScroll` is the rotor's scroll-driven turn (radians).
+    exit: { u: 0, opacity: 1 },
+    movement: { motion: 0, rotorScroll: 0 },
+    // Particle opacity and the scroll-driven part of their angle (radians).
+    particles: { opacity: 0, spin: 0 },
+    // S5 text: title, counter (number + unit) and the visitors' spec line.
+    movementText: {
+      title: { opacity: 0, y: S2.copyRise },
+      counter: { opacity: 0, y: S2.copyRise, value: 0 },
+      spec: { opacity: 0, y: S2.copyRise },
+    },
   };
 }
 

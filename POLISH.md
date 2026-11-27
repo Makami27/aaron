@@ -13,6 +13,8 @@ proof. Positions are % of the 360x640 @3x frame (x from the left, y from the top
 | 5 | S3, p 0.33-0.34 | both | Strap ring cut off at the right edge before it centres | watch: fix only if it looks wrong in motion |
 | 6 | S4 labels, p ≈ 0.6-0.66 | both | Leader lines too faint to survive on a phone | open |
 | 7 | S4 hold, p ≈ 0.6-0.66 | both | Mainplate still partly inside the case ring | open: if there's time |
+| 8 | S5, p ≈ 0.71-0.84 | visitors only | Spec line sits on the counter's unit line | open |
+| 9 | S5, p ≈ 0.70-0.84 | visitors only | Header wordmark overlaps the S5 title | open |
 
 ## 1. Crown face is a flat white disc at p 0.25
 
@@ -101,3 +103,31 @@ proof. Positions are % of the 360x640 @3x frame (x from the left, y from the top
 - Done when: at p 0.64 the mainplate is ≥ 80% visible, the labels stay ≥ 58 CSS px apart and inside
   the safe zones, and "safe zones OK" still prints.
 
+## 8. S5 spec line sits on the counter's unit line (visitors)
+
+- Where: S5, visitors only (`?record` has no spec line). The spec line "Seen through the sapphire
+  caseback." is in from t 0.4 (p ≈ 0.73) to t 0.95-1.0.
+- Measured (`captures/s5/1440x900/capture.json`, p 0.8, the S5 build): counter block
+  (number + "vph · 4 Hz") y 65.6-77.7%, spec line y 75.4-78.6%, both from x 8%: the two 16 px lines
+  overlap by 2.3% of the height (≈ 21 px at 900). Portrait is the same by construction: the 64 px
+  number is centred on y 70% with the unit line under it (counter block y 65.0-78.6% at 360x640),
+  and §7 centres the spec line on y 77%.
+- Options: a) visitors' spec line at y 84% (no TikTok zones for visitors); b) the spec line replaces
+  the unit line's slot and the unit line goes on the number's row; c) drop the unit line to 14 px
+  and the spec line to y 82%. These are STORYBOARD §7 numbers: agree before building.
+- Done when: a visitor capture (`node scripts/capture.mjs --visitor`) at p 0.8 shows ≥ 8 CSS px
+  between the unit line and the spec line in portrait and desktop.
+
+## 9. Header wordmark overlaps the S5 title (visitors)
+
+- Where: S5, visitors only (no header in `?record`), title in from t 0.25 (p ≈ 0.705).
+- Measured (p 0.8, 1440x900): title y 10.1-19.9%, x 8-26.8%; the minimal header band is
+  y 8%-8% + 60 px (≈ 8-14.7% at 900) with the "AARON" wordmark at its left, so the wordmark sits on
+  the title's first line. The header is ink (`#10173a`) on the lapis-black background, so it barely
+  shows, but it is still there and clickable. Same shape as item 2 (S2 Bezel) and the S3 copy,
+  which moved visitors' copy to y 86%.
+- Options: a) fade the minimal header out over S5 t 0-0.25 and back in during S6 (S6 shows the full
+  header from t 0.50 anyway); b) visitors' title lower (e.g. y 24%; check it against the rotor top
+  ≈ 21.7% at p 0.8); c) header text switches to chalk in S5. STORYBOARD §7/§1.9: agree first.
+- Done when: a visitor capture at p 0.75 and p 0.8 shows no header text over the title, in
+  portrait and desktop.

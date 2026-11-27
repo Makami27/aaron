@@ -8,6 +8,7 @@ import { CopyBlocks } from './CopyBlocks.jsx';
 import { ExplodeLabels } from './ExplodeLabels.jsx';
 import { Loader } from './Loader.jsx';
 import { MiniHeader } from './MiniHeader.jsx';
+import { MovementCopy } from './MovementCopy.jsx';
 import { createRig, introAmount, sceneSeconds } from './rig.js';
 import LandingCanvas from './scene/LandingCanvas.jsx';
 import {
@@ -178,6 +179,7 @@ export function Landing() {
         </p>
         <CopyBlocks rig={rig} isRecordMode={isRecordMode} />
         <ExplodeLabels labels={labels} />
+        <MovementCopy rig={rig} isRecordMode={isRecordMode} isStill={prefersStill} />
         {!isRecordMode && (
           <div className="landing-cue" ref={(element) => (refs.cue.current = element)}>
             <span className="landing-cue-line" />

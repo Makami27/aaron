@@ -5,7 +5,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { quaternionFromDegrees } from './rig.js';
 import * as THREE from 'three';
-import { S1, S2, S3, S4, SECTIONS, at } from './storyboard.js';
+import { S1, S2, S3, S4, S5, SECTIONS, at } from './storyboard.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -407,6 +407,92 @@ function addS4(timeline, rig) {
   });
 }
 
+// S5 (§7): outer parts leave, the head flips rotor-up, the movement closes up, the light goes
+// lapis-black with rim lights and strong bloom, particles and text come in.
+function addS5(timeline, rig) {
+  const p = (t) => at('s5', t);
+  const tween = (target, from, to, start, end, ease) =>
+    addTween(timeline, target, from, to, p(start), p(end), ease);
+
+  // Camera and target: power2.inOut to t 0.3, then linear. Orientation: power2.inOut both legs.
+  S5.keys.slice(1).forEach((to, i) => {
+    const from = S5.keys[i];
+    const ease = from.t === 0 ? 'power2.inOut' : 'none';
+    tween(
+      rig.camera.position,
+      xyz(from.cameraPosition),
+      xyz(to.cameraPosition),
+      from.t,
+      to.t,
+      ease,
+    );
+    tween(rig.camera.target, xyz(from.cameraTarget), xyz(to.cameraTarget), from.t, to.t, ease);
+    addTurn(timeline, rig, from.orientation, to.orientation, p(from.t), p(to.t), 'power2.inOut');
+  });
+  S5.envRotationY.slice(1).forEach(([t, degrees], i) => {
+    const [fromT, fromDegrees] = S5.envRotationY[i];
+    tween(rig.light, { envRotationY: fromDegrees }, { envRotationY: degrees }, fromT, t, 'none');
+  });
+
+  // Light, bloom, vignette.
+  const [lightStart, lightEnd] = S5.lightIn;
+  const LIGHT = ['envIntensity', 'exposure', 'key', 'warm', 'cool', 'steel'];
+  const POST = ['bloom', 'threshold', 'smoothing', 'radius', 'vignette'];
+  tween(rig.light, pick(S5.from, LIGHT), pick(S5.to, LIGHT), lightStart, lightEnd, 'power1.inOut');
+  tween(rig.post, pick(S5.from, POST), pick(S5.to, POST), lightStart, lightEnd, 'power1.inOut');
+
+  const { background } = S5;
+  const fromBackground = S4.background;
+  const darken = (target, from, to) => tween(target, from, to, 0, background.to, 'power1.inOut');
+  darken(rig.background.inner, rgb(fromBackground.inner), rgb(background.inner));
+  darken(rig.background.outer, rgb(fromBackground.outer), rgb(background.outer));
+  darken(
+    rig.background.centre,
+    { x: S1.background.centre[0], y: S1.background.centre[1] },
+    { x: background.centre[0], y: background.centre[1] },
+  );
+  darken(rig.background, { radius: fromBackground.radius }, { radius: background.radius });
+
+  // Outer parts: world-space exit (power2.in) and fade (linear).
+  const { exit, movement } = S5;
+  tween(rig.exit, { u: 0 }, { u: 1 }, exit.move[0], exit.move[1], 'power2.in');
+  tween(rig.exit, { opacity: 1 }, { opacity: 0 }, exit.fade[0], exit.fade[1], 'none');
+
+  // The movement closes up on the origin (local z offsets from S4's).
+  const [moveStart, moveEnd] = movement.range;
+  for (const [name, offset] of Object.entries(movement.offsets)) {
+    tween(
+      rig.explode[name],
+      { z: S4.offsets[name] },
+      { z: offset },
+      moveStart,
+      moveEnd,
+      'power3.inOut',
+    );
+  }
+  tween(rig.movement, { motion: 0 }, { motion: 1 }, ...S5.motionIn, 'power1.inOut');
+  tween(
+    rig.movement,
+    { rotorScroll: 0 },
+    { rotorScroll: S5.rotor.radiansPerSection },
+    0,
+    1,
+    'none',
+  );
+
+  const { particles } = S5;
+  tween(rig.particles, { opacity: 0 }, { opacity: 1 }, ...particles.fadeIn, 'none');
+  tween(rig.particles, { spin: 0 }, { spin: particles.radiansPerSection }, 0, 1, 'none');
+
+  // Text. The counter comes in and leaves with the title.
+  const text = rig.movementText;
+  const { title, counter, spec } = S5;
+  addCopy(timeline, text.title, title.in.map(p), title.out.map(p));
+  addCopy(timeline, text.counter, title.in.map(p), title.out.map(p));
+  addCopy(timeline, text.spec, spec.in.map(p), spec.out.map(p));
+  tween(text.counter, { value: 0 }, { value: counter.value }, ...counter.count, 'none');
+}
+
 export function buildTimeline(rig) {
   const timeline = gsap.timeline({ paused: true, defaults: { ease: 'none' } });
   for (const section of SECTIONS) timeline.addLabel(section.name, section.start);
@@ -414,7 +500,8 @@ export function buildTimeline(rig) {
   addS2(timeline, rig);
   addS3(timeline, rig);
   addS4(timeline, rig);
-  // Later sections (S5, S6) add their tweens here.
+  addS5(timeline, rig);
+  // S6 adds its tweens here.
   timeline.set({}, {}, 1); // keeps the duration at exactly 1
   return timeline;
 }

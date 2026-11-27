@@ -209,6 +209,68 @@
   opacity: 0;
 }
 
+/* S5 text (§7), on the lapis-black background. --rise comes from the rig, as the S2 copy. */
+.landing-movement-title,
+.landing-movement-counter,
+.landing-movement-spec {
+  --rise: 8;
+  position: absolute;
+  left: 7%;
+  margin: 0;
+  opacity: 0;
+}
+
+/* Title: two lines, 32 px / 1.1 wght 300, centred on y 15% (box ≈ 9.5-20.5%). */
+.landing-movement-title {
+  top: 15%;
+  color: var(--chalk);
+  font-size: calc(32px * var(--landing-scale));
+  font-weight: 300;
+  line-height: 1.1;
+  white-space: nowrap;
+  transform: translateY(calc(-50% + var(--rise) * 1px * var(--landing-scale)));
+}
+
+/* Counter: the 64 px number is centred on y 70% (as the loader's), the unit line under it. */
+.landing-movement-counter {
+  top: 70%;
+  transform: translateY(
+    calc(-32px * var(--landing-scale) + var(--rise) * 1px * var(--landing-scale))
+  );
+}
+
+.landing-movement-counter p {
+  margin: 0;
+}
+
+.landing-movement-number {
+  color: #e2b866;
+  font-size: calc(64px * var(--landing-scale));
+  font-weight: 200;
+  font-variant-numeric: tabular-nums;
+  font-variation-settings: 'FLAR' 100;
+  line-height: 1;
+}
+
+.landing-movement-unit,
+.landing-movement-spec {
+  color: #8796c8;
+  font-size: calc(16px * var(--landing-scale));
+  font-weight: 400;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.landing-movement-unit {
+  margin-top: calc(4px * var(--landing-scale));
+}
+
+/* Visitors only: centred on y 77%. */
+.landing-movement-spec {
+  top: 77%;
+  transform: translateY(calc(-50% + var(--rise) * 1px * var(--landing-scale)));
+}
+
 /* Minimal header: a 48 px band starting below TikTok's top 8%. */
 .mini-header {
   position: fixed;
@@ -320,6 +382,13 @@
   /* Desktop (§9): S2 copy moves to a left column, x 8%-34%. Same y rules. */
   .landing-copy-block {
     width: 26%;
+  }
+
+  /* Desktop (§9): S5 title, counter and spec line in the left column from x 8%. */
+  .landing-movement-title,
+  .landing-movement-counter,
+  .landing-movement-spec {
+    left: 8%;
   }
 
   /* v2.4: desktop S3 copy at y 30% in the left column, clear of the header and the head. */

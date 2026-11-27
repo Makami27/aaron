@@ -1,14 +1,15 @@
 // The watch: aaron-lapis-landing.glb, built by tools/assets/watch.js buildLandingWatch() with every
 // part STORYBOARD.md §2 animates as a named group at its assembled position. Each frame this applies
 // the rig: orientation + idle sway, the strap's world-space drop and fade (S4), every part's
-// exploded offset and twist (S4), and places the S4 labels on their parts.
+// exploded offset and twist (S4), places the S4 labels on their parts, and in S5 sends the outer
+// parts off screen and runs the movement (rotor, balance, wheels).
 import { use, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { enableShadows } from '../../hero/studio.js';
 import { sceneSeconds } from '../rig.js';
-import { S1, S4 } from '../storyboard.js';
+import { S1, S4, S5 } from '../storyboard.js';
 
 export const MODEL_URL = '/models/aaron-lapis-landing.glb';
 const DEG = Math.PI / 180;
@@ -29,6 +30,38 @@ const PART_NAMES = [
   'caseback',
 ];
 const EXPLODING = Object.keys(S4.offsets);
+const EXITING = [...S5.exit.up, ...S5.exit.down];
+
+// Opaque materials for normal frames and transparent twins for a fade, per mesh (GLB materials are
+// shared across parts, e.g. the buckle with the case), swapped while fading. Twins go into
+// `warmUp` so the loader's shader precompile builds their programs too.
+function fadeable(object, warmUp) {
+  const meshes = [];
+  object.traverse((mesh) => {
+    if (!mesh.isMesh) return;
+    // ?model=source keeps multi-material meshes (arrays); the GLB splits them into meshes.
+    const clone = (material) =>
+      Array.isArray(material) ? material.map((each) => each.clone()) : material.clone();
+    const opaque = clone(mesh.material);
+    const fading = clone(opaque);
+    for (const material of [fading].flat()) material.transparent = true;
+    mesh.material = opaque;
+    meshes.push({ mesh, opaque, fading });
+    const twin = new THREE.Mesh(mesh.geometry, fading);
+    twin.castShadow = false;
+    twin.receiveShadow = false;
+    warmUp.add(twin);
+  });
+  return meshes;
+}
+
+function setOpacity(object, meshes, opacity) {
+  object.visible = opacity > 0.001;
+  for (const { mesh, opaque, fading } of meshes) {
+    mesh.material = opacity < 1 ? fading : opaque;
+    for (const material of [fading].flat()) material.opacity = opacity;
+  }
+}
 
 // Finds every part by name. Throws if one is missing, which the error boundary turns into the
 // poster fallback.
@@ -49,30 +82,26 @@ export function namedWatch(root) {
   }
   const assembledZ = Object.fromEntries(EXPLODING.map((name) => [name, parts[name].position.z]));
 
-  // The strap fades in S4. Its materials are shared with the head in the GLB (the buckle with the
-  // case), so it gets its own: opaque ones for S1-S3 and transparent twins for the fade, swapped
-  // while it fades (no shader is compiled mid-scroll: see `warmUp`).
-  const strapMeshes = [];
-  strap.traverse((mesh) => {
-    if (!mesh.isMesh) return;
-    const opaque = mesh.material.clone();
-    const fading = opaque.clone();
-    fading.transparent = true;
-    mesh.material = opaque;
-    strapMeshes.push({ mesh, opaque, fading });
-  });
-  // A copy of the strap in its transparent materials, shrunk to nothing, so the loader's shader
-  // precompile (LandingCanvas WhenCompiled) builds those programs too.
+  // The strap fades in S4, the outer parts in S5. A shrunk group holds the transparent twins.
   const warmUp = new THREE.Group();
-  warmUp.name = 'strapWarmUp';
-  for (const { mesh, fading } of strapMeshes) {
-    const twin = new THREE.Mesh(mesh.geometry, fading);
-    twin.castShadow = false;
-    twin.receiveShadow = false;
-    warmUp.add(twin);
-  }
+  warmUp.name = 'fadeWarmUp';
   warmUp.scale.setScalar(1e-4);
-  return { head, strap, parts, assembledZ, strapMeshes, warmUp };
+  const strapMeshes = fadeable(strap, warmUp);
+  const exitMeshes = Object.fromEntries(
+    EXITING.map((name) => [name, fadeable(parts[name], warmUp)]),
+  );
+  // S5 turns these about their own centres (local Z).
+  const wheels = Object.keys(S5.gears).map((name) => ({ node: find(name), speed: S5.gears[name] }));
+  // S5 tones the steel plates down (v2.6), on their own materials so nothing else changes.
+  const steel = [];
+  for (const name of ['mainplatePlate', 'bridgePlates']) {
+    find(name).traverse((mesh) => {
+      if (!mesh.isMesh) return;
+      mesh.material = mesh.material.clone();
+      steel.push({ material: mesh.material, colour: mesh.material.color.clone() });
+    });
+  }
+  return { head, strap, parts, assembledZ, strapMeshes, exitMeshes, wheels, steel, warmUp };
 }
 
 // Dev only: ?model=source builds the landing watch from tools/assets/watch.js in the page instead
@@ -116,6 +145,8 @@ const sway = new THREE.Quaternion();
 const swayEuler = new THREE.Euler();
 const inverse = new THREE.Quaternion();
 const point = new THREE.Vector3();
+const exitOffset = new THREE.Vector3();
+const wrapAngle = (angle) => angle - 2 * Math.PI * Math.round(angle / (2 * Math.PI));
 
 // S4 labels (§6): text right edge at `right`, leader from `leaderFrom` (shares of the width) to the
 // leftmost projected point of the part's rim circles; text y = the part's projected centre.
@@ -154,6 +185,10 @@ function placeLabels(labels, parts, rig, camera, size) {
 
 function WatchRig({ watch, rig, motionScale, labels }) {
   const root = useRef(null);
+  // S5 rotor and wheel angles from the clock: integrated, because their speed eases in (§7) and
+  // speed × clock would whip round as it does. Frozen captures add nothing; record.mjs steps the
+  // frozen clock frame by frame, so a recording is still the same every run.
+  const spin = useRef({ seconds: null, motion: 0, rotor: 0, wheels: [0, 0, 0] });
 
   useEffect(() => {
     const { head, strap, parts } = watch;
@@ -179,18 +214,50 @@ function WatchRig({ watch, rig, motionScale, labels }) {
     // §1.1: the strap offset is world space ("y -140" is straight down on screen).
     inverse.copy(root.current.quaternion).invert();
     watch.strap.position.copy(rig.strap.offset).applyQuaternion(inverse);
-    const { opacity } = rig.strap;
-    watch.strap.visible = opacity > 0.001;
-    for (const { mesh, opaque, fading } of watch.strapMeshes) {
-      mesh.material = opacity < 1 ? fading : opaque;
-      fading.opacity = opacity;
-    }
+    setOpacity(watch.strap, watch.strapMeshes, rig.strap.opacity);
 
     for (const name of EXPLODING) {
       const part = watch.parts[name];
-      part.position.z = watch.assembledZ[name] + rig.explode[name].z;
+      part.position.set(0, 0, watch.assembledZ[name] + rig.explode[name].z);
       part.rotation.z = rig.explode[name].twist * DEG;
     }
+
+    // S5: the outer parts leave straight up / down on screen (world space, as the strap), from
+    // their S4 offsets to ±`to` mm, and fade.
+    const { exit } = rig;
+    for (const name of EXITING) {
+      const part = watch.parts[name];
+      setOpacity(part, watch.exitMeshes[name], exit.opacity);
+      if (exit.u <= 0) continue;
+      const direction = S5.exit.up.includes(name) ? 1 : -1;
+      const distance = direction * S5.exit.to - rig.explode[name].z;
+      exitOffset.set(0, distance * exit.u, 0).applyQuaternion(inverse);
+      part.position.add(exitOffset);
+    }
+
+    for (const { material, colour } of watch.steel) {
+      material.color.copy(colour).multiplyScalar(rig.light.steel);
+    }
+
+    // S5 motion: rotor and wheel speeds and the balance amplitude ease in with `motion`.
+    // Scrolling back towards S4, the clock-driven angles unwind with `motion` (wrapped to ±π first,
+    // which no part shows), so S4's hold is the same however the visitor got there.
+    const motion = rig.movement.motion * motionScale;
+    const clock = spin.current;
+    const step = clock.seconds === null ? 0 : Math.min(0.1, Math.max(0, seconds - clock.seconds));
+    const unwind = motion < clock.motion ? motion / clock.motion : 1;
+    clock.seconds = seconds;
+    clock.motion = motion;
+    const turn = (angle, speed) => wrapAngle(angle) * unwind + speed * motion * step;
+    clock.rotor = turn(clock.rotor, S5.rotor.radiansPerSecond);
+    watch.parts.rotor.rotation.z += clock.rotor + rig.movement.rotorScroll;
+    watch.wheels.forEach((wheel, i) => {
+      clock.wheels[i] = turn(clock.wheels[i], wheel.speed);
+      wheel.node.rotation.z = clock.wheels[i];
+    });
+    const { balance } = S5;
+    watch.parts.balance.rotation.z =
+      balance.degrees * DEG * motion * Math.sin(2 * Math.PI * balance.hz * seconds);
 
     if (labels) placeLabels(labels, watch.parts, rig, camera, size);
   });

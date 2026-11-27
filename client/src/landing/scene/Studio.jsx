@@ -1,9 +1,11 @@
 // Reflections and the key light (§1.7). The environment is built from glowing panels, copied
-// from the softboxes in hero/studio.js, so no HDR file is downloaded.
+// from the softboxes in hero/studio.js, so no HDR file is downloaded. S5 (§7) adds a warm and a
+// cool rim light from behind. Every light always exists (intensity 0 when off): switching one on
+// would change the light count and recompile every shader mid-scroll.
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
-import { S1 } from '../storyboard.js';
+import { S1, S5 } from '../storyboard.js';
 
 const DEG = Math.PI / 180;
 const ROOM_COLOUR = '#3f444d';
@@ -19,6 +21,8 @@ const SHADOW_REACH = 36;
 
 export function Studio({ rig, quality }) {
   const key = useRef(null);
+  const warm = useRef(null);
+  const cool = useRef(null);
 
   useFrame(({ scene }) => {
     scene.environmentIntensity = rig.light.envIntensity;
@@ -27,6 +31,8 @@ export function Studio({ rig, quality }) {
       key.current.intensity = rig.light.key;
       key.current.position.copy(rig.light.keyPosition);
     }
+    if (warm.current) warm.current.intensity = rig.light.warm;
+    if (cool.current) cool.current.intensity = rig.light.cool;
   });
 
   return (
@@ -51,6 +57,19 @@ export function Studio({ rig, quality }) {
         shadow-camera-far={180}
         shadow-bias={-0.0006}
         shadow-normalBias={0.06}
+      />
+      {/* Rim lights: no shadows, aimed at the origin (the movement). */}
+      <directionalLight
+        ref={warm}
+        color={S5.rimLights.warm.colour}
+        position={S5.rimLights.warm.position}
+        intensity={0}
+      />
+      <directionalLight
+        ref={cool}
+        color={S5.rimLights.cool.colour}
+        position={S5.rimLights.cool.position}
+        intensity={0}
       />
     </>
   );

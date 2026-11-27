@@ -384,6 +384,135 @@ export const S4 = {
   labelsOut: [0, 0.08], // S5 local t
 };
 
+// §7. S5 Movement, dark. It starts from S4's hold exactly (S4's v2.5 offsets, not the v2.4 ones
+// still printed in §7's t 0 column). The outer parts leave (t 0-0.3), the head flips so the rotor
+// faces the camera, the movement closes up on the origin, the light goes lapis-black with rim
+// lights and strong bloom, and the rotor, balance and gears start moving.
+const S4_END = S4.keys[S4.keys.length - 1];
+export const S5 = {
+  // Camera and target: power2.inOut to t 0.3, then linear. Orientation: slerp power2.inOut on both
+  // legs (the short way, through dial-away).
+  keys: [
+    {
+      t: 0,
+      cameraPosition: S4_END.cameraPosition, // (66, 271, 313), d 430
+      cameraTarget: S4_END.cameraTarget, // (0, -17, 0)
+      orientation: S4_END.orientation, // (-90, 0, 42)
+    },
+    // v2.6: both keys 10% further back (d 189 → 207, 180 → 199) and panned 7% of the width to
+    // the camera's right, so the movement stays at x ≤ 84% over t 0.5-1 (was up to 93.7%).
+    {
+      t: 0.3,
+      cameraPosition: [3.5, 66.5, 194.7], // elevation 20°, d 207 (v2.5: (0, 60, 177), d 189)
+      cameraTarget: [3.5, -5, 0], // v2.5: (0, -5, 0)
+      orientation: [140, 0, 60], // back up and towards the camera, rotor on top
+    },
+    {
+      t: 1,
+      cameraPosition: [-104, 63.2, 154.8], // azimuth -35°, d 199 (v2.5: (-97, 57, 139), d 180)
+      cameraTarget: [2.7, -5, 1.9], // v2.5: (0, -5, 0)
+      orientation: [105, 0, 120], // flatter
+    },
+  ],
+  // v2.5: forward from S4's 420°, linear per leg: 420 → 450 (t 0.3) → 480.
+  envRotationY: [
+    [0, 420],
+    [0.3, 450],
+    [1, 480],
+  ],
+  // Light, bloom and vignette over t 0-0.3 (power1.inOut, §1.8).
+  lightIn: [0, 0.3],
+  from: {
+    envIntensity: S4_END.envIntensity,
+    exposure: S4_END.exposure,
+    key: S1.keyLight.intensity,
+    warm: 0,
+    cool: 0,
+    steel: 1,
+    bloom: S1.bloom.intensity,
+    threshold: S4_END.threshold,
+    smoothing: S1.bloom.smoothing,
+    radius: S1.bloom.radius,
+    vignette: S4_END.vignette,
+  },
+  to: {
+    envIntensity: 0.35,
+    exposure: 0.9,
+    key: 0,
+    warm: 3.0,
+    cool: 1.6,
+    // v2.6: the steel plates (mainplate, bridges) reflect at 0.55 of their colour, so they read
+    // as lit metal (p 0.8 mainplate L* ≈ 177, was a flat 232) and the gold rotor (204) is the
+    // brightest part. The environment caused the white-out, not the rim lights or the bloom.
+    steel: 0.55,
+    // Strong bloom: S5 only (§1.7).
+    bloom: 1.1,
+    threshold: 0.55,
+    smoothing: 0.2,
+    radius: 0.75,
+    vignette: 0.6,
+  },
+  rimLights: {
+    warm: { colour: '#ffcf8a', position: [-80, 60, -90] },
+    cool: { colour: '#7f9cff', position: [90, 20, -70] },
+  },
+  // Lapis-black, t 0-0.25, power1.inOut.
+  background: {
+    to: 0.25,
+    inner: '#0b1330',
+    outer: '#020309',
+    centre: [0.5, 0.44],
+    radius: 0.6,
+  },
+  // The outer parts leave: the top four up, case and caseback down, to ±260 mm over t 0-0.3
+  // (power2.in), fading 1 → 0 over t 0.15-0.3. The exit runs in WORLD space (straight up/down on
+  // screen, like the strap in S4); the parts keep their S4 local offsets while the head flips.
+  // Read as local Z (§1.1), the flip would turn the top parts round through the frame and out of
+  // the bottom (proposal to the user, S5 session).
+  exit: {
+    up: ['crystal', 'bezel', 'hands', 'dial'],
+    down: ['case', 'caseback'],
+    to: 260,
+    move: [0, 0.3],
+    fade: [0.15, 0.3],
+  },
+  // The movement closes up on the origin: local z offsets, power3.inOut over t 0.05-0.35.
+  movement: {
+    offsets: { mainplate: 1, gears: -1, bridges: -3, rotor: -6 },
+    range: [0.05, 0.35],
+  },
+  // Time-based motion (§1.4) eases in over t 0-0.3 (power1.inOut): rotor and gear SPEEDS and the
+  // balance AMPLITUDE, so nothing jumps.
+  motionIn: [0, 0.3],
+  rotor: { radiansPerSecond: 2.2, radiansPerSection: 2 * Math.PI },
+  balance: { degrees: 150, hz: 1.5 }, // readable, not the real 4 Hz
+  gears: { gearLarge: 0.5, gearMedium: -1.2, gearSmall: 2.6 }, // rad/s
+  particles: {
+    count: 9000,
+    colours: [
+      ['#e2b866', 0.85], // pyrite
+      ['#8796c8', 0.15],
+    ],
+    radius: [18, 60], // mm from the world Y axis; densest near `peak`
+    peak: 25,
+    height: [-90, 90],
+    size: [0.5, 1.5], // CSS px at `sizeDistance` mm from the camera; attenuates with distance
+    sizeDistance: 180, // ≈ the camera's distance to the movement over t 0.3-1
+    radiansPerSecond: 0.12,
+    radiansPerSection: 2.4,
+    risePerSecond: 6, // mm/s, wrapping in `height`
+    fadeIn: [0.1, 0.3],
+    seed: 5,
+  },
+  // DOM text. Rise: +8 px → 0 in (power2.out), 0 → -8 px out (power2.in), as S2.
+  title: { lines: ['The heart', 'under the stone'], in: [0.25, 0.35], out: [0.92, 1.0] },
+  // The counter (number + unit line) comes in and leaves with the title; the number counts
+  // linearly over `count`, then holds.
+  counter: { value: 28800, unit: 'vph · 4 Hz', count: [0.3, 0.9] },
+  // Visitors only (§1.9), never in ?record.
+  spec: { text: 'Seen through the sapphire caseback.', in: [0.4, 0.5], out: [0.95, 1.0] },
+};
+
 // §1.5 (v2.3). What must stay out of TikTok's UI zones in ?record portrait frames; the capture
 // script checks every frame and fails the run on a violation.
 //  - text (DOM and 3D) at opacity ≥ textMinOpacity: it may only pass through a zone faded;
@@ -392,6 +521,14 @@ export const S4 = {
 // Strap, case/lug edges and top-zone crops of lugs may pass through.
 export const SAFE_ZONES = { top: 0.08, right: 0.15, bottom: 0.2 };
 export const ZONE_RULES = { textMinOpacity: 0.4, alwaysParts: ['dial'] };
+
+// v2.6: while S5's outer parts leave (S5 t 0-0.3), they may pass through the zones; anything that
+// holds must still stay out.
+export const EXIT_PASS = {
+  from: at('s5', S5.exit.move[0]),
+  to: at('s5', S5.exit.move[1]),
+  parts: [...S5.exit.up, ...S5.exit.down],
+};
 
 // Global p ranges in which a part is a focal detail (from the S2 stops' `focal` lists).
 export function focalRanges() {

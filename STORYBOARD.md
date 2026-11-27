@@ -1,6 +1,6 @@
 # AARON landing page: storyboard
 
-Status: **v2.5** (27 Nov 2026): v2 as approved with the edits in §0.2, plus the S1 framing fix in §0.3, the S2 Bezel/copy fix in §0.4, the safe-zone rules + S2 fixes in §0.5, the S3 copy/type fix in §0.6 and the S4 model/explode decisions in §0.7. Every number here is meant to be
+Status: **v2.6** (27 Nov 2026): v2 as approved with the edits in §0.2, plus the S1 framing fix in §0.3, the S2 Bezel/copy fix in §0.4, the safe-zone rules + S2 fixes in §0.5, the S3 copy/type fix in §0.6, the S4 model/explode decisions in §0.7 and the S5 build decisions in §0.8. Every number here is meant to be
 built exactly. If a capture shows a number is wrong, change it here first (with the reason), then
 in code.
 
@@ -128,6 +128,16 @@ colour and the background around it, at the S4 hold (1080x1920, `scripts/review-
 | 4 | Movement layers and hands didn't separate | New offsets (§2): hands 4 mm under the bezel (inside its ring, clear of the dial), crystal 9 mm over it (not over the hands, which it dulled to ΔE 12); the room goes to the movement | stack y 9.9-76.8%; mainplate clear of the case (visible 57%), gears 98% visible, bridges 82% |
 | 5 | The caseback under z -4.6 makes the watch 10.95 mm, not 9.6 | S3 fact → "11 mm, crystal to caseback" | — |
 
+### 0.8 v2.6: S5 (from the first S5 capture, approved 27 Nov 2026)
+
+| # | Finding | Decision (v2.6) | Measured after |
+|---|---|---|---|
+| 1 | Offsets are local Z (§1.1), but the head flips 130° while the outer parts leave, so the dial would swing back through the frame (x 65%, y 40% at p 0.7) and leave at the bottom | The S5 exits run in **world space**: top parts straight up, case + caseback straight down (as the strap's drop); each keeps its S4 offset while the head turns | p 0.68: dial y 17.8-22%; p 0.7: every outer part off-frame |
+| 2 | Leaving through the top, the dial crosses the top zone at opacity 1 (S5 t ≈ 0.12-0.14) | No early fade. New §1.5 rule: during S5 t 0-0.3 only, **exiting** parts may pass through the zones; anything that holds must stay out. `capture.mjs` applies it | `safe zones OK` incl. p 0.682 |
+| 3 | §7's t 0 column still printed v2.4 offsets | S5 t 0 = S4's v2.5 hold exactly (text fix) | — |
+| 4 | Steel read as flat white plates at p 0.8 (mainplate L 232, bridge 236; rotor 206). Cause: the environment reflection (rim lights off: 232 → 231; bloom off: → 208; environment off: black). Rotating the environment moves steel and rotor together, and gold reflects less than steel | The steel plates (mainplate, bridges) reflect at **0.55** of their colour in S5 (t 0-0.3, with the light); rotor and wheels unchanged | p 0.8: mainplate L 177, bridge 188, rotor 204 (brightest) |
+| 5 | The movement reached x 93.7% over t 0.5-1 | Both S5 camera keys 10% further back and panned 7% of the width to the camera's right | x ≤ 84% over t 0.5-1 (§7) |
+
 ---
 
 ## 1. Global rules
@@ -183,6 +193,9 @@ clock: `window.__aaron.frozenTime` when set (capture, record), otherwise the R3F
   ≥ 0.4), the dial face, price/CTA, and the focal detail of a macro shot while it holds (the crown
   at the S2 Bezel stop). MAY pass through: strap, case/lug edges, top-zone crops of lugs.
   `capture.mjs` checks every `?record` portrait frame and fails the run on a violation.
+- **v2.6, exits.** During S5 t 0-0.3 only, the parts leaving the frame (`crystal`, `bezel`,
+  `hands`, `dial`, `case`, `caseback`) may pass through the zones while they move out; anything
+  that holds must still stay out. Something entirely outside the frame is in no zone.
 - Text positions are the element's **centre** as % of the viewport (x from left, y from top).
 
 ### 1.6 Type
@@ -472,12 +485,12 @@ Capture rule: no label above y 8%, below 80%, or right of x 85%.
 
 | Property | t = 0 | t = 0.30 | t = 1.0 | Easing |
 |---|---|---|---|---|
-| Camera position | (66, 271, 313), d 430 | (0, 60, 177): elev. 20°, d 189 | (-97, 57, 139): azimuth -35°, d 180 | power2.inOut; t 0.3-1 linear |
-| Camera target | (0, -17, 0) | (0, -5, 0) | (0, -5, 0) | |
+| Camera position | (66, 271, 313), d 430 | (3.5, 66.5, 194.7): elev. 20°, d 207 (v2.5: (0, 60, 177), d 189) | (-104, 63.2, 154.8): azimuth -35°, d 199 (v2.5: (-97, 57, 139), d 180) | power2.inOut; t 0.3-1 linear |
+| Camera target | (0, -17, 0) | (3.5, -5, 0) (v2.5: (0, -5, 0)) | (2.7, -5, 1.9) (v2.5: (0, -5, 0)) | |
 | Orientation (XYZ °) | (-90, 0, 42) | (140, 0, 60): back faces up-and-toward camera, rotor on top | (105, 0, 120): flatter | slerp power2.inOut (short way, through dial-away) |
-| Offsets `crystal`/`bezel`/`hands`/`dial` | +60/+48/+36/+24 | +260 (exit top) | +260 | power2.in t 0-0.3; opacity 1→0 t 0.15-0.3 |
-| Offsets `case`/`caseback` | 0/-62 | -260 (exit bottom) | -260 | same |
-| Offsets `mainplate`/`gears`/`bridges`/`rotor` | -14/-26/-38/-50 | +1/-1/-3/-6 (movement re-centred on world origin) | same | power3.inOut t 0.05-0.35 |
+| Offsets `crystal`/`bezel`/`hands`/`dial` | +54/+45/+41/+24 (S4 v2.5 hold) | exit top to +260: **world** y, straight up (v2.6) | +260 | power2.in t 0-0.3; opacity 1→0 t 0.15-0.3 |
+| Offsets `case`/`caseback` | 0/-64 | exit bottom to -260: **world** y, straight down (v2.6) | -260 | same |
+| Offsets `mainplate`/`gears`/`bridges`/`rotor` | -18/-29/-44/-54 | +1/-1/-3/-6 (movement re-centred on world origin) | same | power3.inOut t 0.05-0.35 |
 | Rotor | 0 | 2.2 rad/s (clock) + 2π × t (scroll) | same | |
 | Balance | still | ±150° at 1.5 Hz (readable, not real 4 Hz) | same | sine |
 | Gears | still | 0.5 / -1.2 / 2.6 rad/s | same | |
@@ -485,11 +498,13 @@ Capture rule: no label above y 8%, below 80%, or right of x 85%.
 | Env rotation y (v2.5) | 420° | 450° | 480° | linear (v2.4: 210/240/270; continues S4 forward) |
 | envMapIntensity / exposure | 0.9 / 1.0 | 0.35 / 0.9 | 0.35 / 0.9 | |
 | Key light | 1.1 | 0 | 0 | |
+| Steel tone (v2.6): `mainplate` + `bridges` plates' colour × | 1 | 0.55 | same | power1.inOut |
 | Rim lights | 0 | warm `#ffcf8a` 3.0 from (-80, 60, -90); cool `#7f9cff` 1.6 from (90, 20, -70) | same | |
 | Bloom (strong: S5 only) | 0.25 / thr 0.88 | 1.1, threshold 0.55, smoothing 0.2, radius 0.75 | same | |
 | Vignette darkness | 0.4 | 0.6 | 0.6 | |
 
-Framing at t 0.30 (d 189, 7.97 CSS px/mm): movement Ø 31 mm → 247 CSS px (69% of width), centre y 44%.
+Framing at t 0.30 (v2.5: d 189, 7.97 CSS px/mm): movement Ø 31 mm → 247 CSS px (69% of width), centre y 44%.
+v2.6 (d 207 / 199, panned 7% left): the movement must stay at x ≤ 84% over t 0.5-1.
 
 **Particles:** `Points`, 9,000. 85% pyrite `#e2b866`, 15% `#8796c8`. Vortex about the world Y axis
 through the movement: radius 18-60 mm (densest near 25), y -90 to +90 mm. Size 0.5-1.5 CSS px
@@ -514,12 +529,13 @@ recording loops.
 
 | Property | t = 0 | t = 0.20 | t = 0.45 | t = 0.78 | t = 0.95 → 1.0 | Easing |
 |---|---|---|---|---|---|---|
-| Camera position | (-97, 57, 139) | (0, 30, 240) | (0, 0, 300) | (0, 0, 300) | (0, 0, 340) = S1 | power2.inOut |
+| Camera position | (-104, 63.2, 154.8) (v2.6) | (0, 30, 240) | (0, 0, 300) | (0, 0, 300) | (0, 0, 340) = S1 | power2.inOut |
 | `watchRoot` position | (0, 0, 0) | (0, 0, 0) | (0, 0, 0) | (0, 0, 0) | (-3, 0, 0) = S1 | power2.inOut, t 0.78-0.95 |
-| Camera target | (0, -5, 0) | (0, -10, 0) | (0, -18, 0): watch centre y 36% | (0, -18, 0) | (0, -6, 0) | |
+| Camera target | (2.7, -5, 1.9) (v2.6) | (0, -10, 0) | (0, -18, 0): watch centre y 36% | (0, -18, 0) | (0, -6, 0) | |
 | Orientation (XYZ °) | (105, 0, 120) | (-60, 0, 30) | (8, -18, 0) | (8, -22, 0) (drift) | (9, -24, 0) | slerp power2.inOut |
 | Idle sway weight | 0 | 0 | 0.5 | 0.5 | 1 | power1.inOut |
-| Offsets | top parts +260, case/caseback -260, movement +1/-1/-3/-6 | in flight | 0 | 0 | 0 | landing order below |
+| Offsets | top parts +260, case/caseback -260 (world y, v2.6), movement +1/-1/-3/-6 | in flight | 0 | 0 | 0 | landing order below |
+| Steel tone (v2.6) | 0.55 | 1 (t 0-0.2) | 1 | 1 | 1 | power1.inOut |
 | Strap | y -140, opacity 0 | same | y 0, opacity 1 (t 0.30-0.45) | same | same | power2.out |
 | Background | inner `#0b1330`, outer `#020309` | chalk: inner `#f4f6f9`, outer `#d3d9e6`, radius 75%, centre (50%, 36%) | same | same | centre (50%, 45%) = S1 | power1.inOut |
 | Particles | 1 | 0 (t 0-0.15) | 0 | 0 | 0 | |
