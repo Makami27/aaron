@@ -8,6 +8,7 @@ import { Effects } from './Effects.jsx';
 import { HeroWords } from './HeroWords.jsx';
 import { ProgressRing } from './ProgressRing.jsx';
 import { Studio } from './Studio.jsx';
+import { VerticalWord } from './VerticalWord.jsx';
 import { Watch } from './Watch.jsx';
 
 function CameraRig({ rig }) {
@@ -85,6 +86,7 @@ export default function LandingCanvas({ rig, quality, motionScale, onReady }) {
         <Studio rig={rig} quality={quality} />
         <Watch rig={rig} motionScale={motionScale} />
         <HeroWords rig={rig} skipIntro={motionScale === 0} />
+        <VerticalWord rig={rig} />
         <ProgressRing rig={rig} />
         <Effects rig={rig} quality={quality} />
         <WhenCompiled onReady={onReady} />

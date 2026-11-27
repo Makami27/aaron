@@ -2,7 +2,7 @@
 // it every frame in useFrame and the overlay reads it on the GSAP ticker. Nothing here goes through
 // React state, so scrolling never re-renders React.
 import * as THREE from 'three';
-import { S1, S2 } from './storyboard.js';
+import { S1, S2, S3 } from './storyboard.js';
 
 const DEG = Math.PI / 180;
 
@@ -50,6 +50,11 @@ export function createRig() {
     text: { words: 1, line: 1, cue: 1 },
     // S2 copy blocks (§4): opacity and vertical offset in CSS px.
     copy: S2.copy.map(() => ({ opacity: 0, y: S2.copyRise })),
+    // S3 (§5): the giant vertical AARON. `y` = ink centre, as a share of the viewport height at the
+    // hold camera; the scene turns it into a world position.
+    vertical: { y: S3.vertical.y.enter, opacity: 0 },
+    // S3 "Slim profile" copy: opacity and vertical offset in CSS px, as the S2 blocks.
+    profileCopy: { opacity: 0, y: S2.copyRise },
   };
 }
 

@@ -12,8 +12,8 @@ import { toSceneColour } from './displayColor.js';
 
 export const DISPLAY_FONT = '/fonts/commissioner-display-200.woff';
 // From the font file (OS/2 sCapHeight 1426 / unitsPerEm 2000).
-const CAP_HEIGHT_EM = 0.713;
-const LETTER_SPACING = -0.01;
+export const CAP_HEIGHT_EM = 0.713;
+export const LETTER_SPACING = -0.01;
 const lapisDisplay = new THREE.Color(COLOURS.lapis);
 
 // Where a word sits for a given viewport aspect (the vertical fov is fixed, so only the camera

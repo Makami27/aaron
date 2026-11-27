@@ -4,7 +4,8 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { quaternionFromDegrees } from './rig.js';
-import { S1, S2, SECTIONS, at } from './storyboard.js';
+import * as THREE from 'three';
+import { S1, S2, S3, SECTIONS, at } from './storyboard.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -95,6 +96,11 @@ function addS1(timeline, rig) {
 
 const xyz = ([x, y, z]) => ({ x, y, z });
 const LIGHT_KEYS = ['envRotationY', 'envIntensity', 'exposure'];
+// A hex colour as plain { r, g, b } in three's working (linear) space, so GSAP tweens only those.
+const rgb = (hex) => {
+  const { r, g, b } = new THREE.Color(hex);
+  return { r, g, b };
+};
 const pick = (values, keys) => Object.fromEntries(keys.map((key) => [key, values[key]]));
 
 // One S2 move between two poses (§4): watch position, camera, target and orientation with
@@ -129,29 +135,142 @@ function addS2(timeline, rig) {
       lightEase: 'none',
     });
 
-    const block = rig.copy[i];
-    const rise = S2.copyRise;
-    const [inStart, inEnd] = stop.copy.in;
-    const [outStart, outEnd] = stop.copy.out;
-    addTween(
-      timeline,
-      block,
-      { opacity: 0, y: rise },
-      { opacity: 1, y: 0 },
-      p(inStart),
-      p(inEnd),
-      'power2.out',
-    );
-    addTween(
-      timeline,
-      block,
-      { opacity: 1, y: 0 },
-      { opacity: 0, y: -rise },
-      p(outStart),
-      p(outEnd),
-      'power2.in',
-    );
+    addCopy(timeline, rig.copy[i], stop.copy.in.map(p), stop.copy.out.map(p));
   });
+}
+
+// Copy in (opacity 0→1, +rise → 0, power2.out) and out (1→0, 0 → -rise, power2.in), as in §4.
+function addCopy(timeline, block, [inStart, inEnd], [outStart, outEnd]) {
+  const rise = S2.copyRise;
+  addTween(
+    timeline,
+    block,
+    { opacity: 0, y: rise },
+    { opacity: 1, y: 0 },
+    inStart,
+    inEnd,
+    'power2.out',
+  );
+  addTween(
+    timeline,
+    block,
+    { opacity: 1, y: 0 },
+    { opacity: 0, y: -rise },
+    outStart,
+    outEnd,
+    'power2.in',
+  );
+}
+
+// S3 (§5): turn side-on with the ring centred, then a slow drift while the giant AARON holds.
+function addS3(timeline, rig) {
+  const p = (t) => at('s3', t);
+  const [turnStart, turnEnd] = S3.turn;
+  const move = (from, to, start, end, { cameraEase, turnEase, lightEase }) => {
+    const tween = (target, a, b, ease) => addTween(timeline, target, a, b, p(start), p(end), ease);
+    tween(rig.watch.position, xyz(from.watchPosition), xyz(to.watchPosition), cameraEase);
+    tween(rig.camera.position, xyz(from.cameraPosition), xyz(to.cameraPosition), cameraEase);
+    tween(rig.camera.target, xyz(from.cameraTarget), xyz(to.cameraTarget), cameraEase);
+    addTurn(timeline, rig, from.orientation, to.orientation, p(start), p(end), turnEase);
+    tween(rig.light, pick(from, LIGHT_KEYS), pick(to, LIGHT_KEYS), lightEase);
+    tween(rig.post, { threshold: from.threshold }, { threshold: to.threshold }, lightEase);
+  };
+  // Env rotation is linear throughout (§5); intensity/exposure only change over the hold.
+  move(S3.start, S3.side, turnStart, turnEnd, {
+    cameraEase: 'power2.inOut',
+    turnEase: 'power2.inOut',
+    lightEase: 'none',
+  });
+  move(S3.side, S3.end, turnEnd, 1, {
+    cameraEase: 'power2.inOut',
+    turnEase: 'none',
+    lightEase: 'none',
+  });
+
+  const { background } = S3;
+  addTween(
+    timeline,
+    rig.background.inner,
+    rgb(S1.background.inner),
+    rgb(background.inner),
+    p(background.from),
+    p(1),
+    'power1.inOut',
+  );
+  addTween(
+    timeline,
+    rig.background.outer,
+    rgb(S1.background.outer),
+    rgb(background.outer),
+    p(background.from),
+    p(1),
+    'power1.inOut',
+  );
+  addTween(
+    timeline,
+    rig.background,
+    { radius: S1.background.radius },
+    { radius: background.radius },
+    p(background.from),
+    p(1),
+    'power1.inOut',
+  );
+  addTween(
+    timeline,
+    rig.ring,
+    { opacity: 1 },
+    { opacity: 0 },
+    p(S3.ringOut[0]),
+    p(S3.ringOut[1]),
+    'power1.inOut',
+  );
+
+  // The word is off-screen at both ends of its travel: it appears at `travelOpacity` and is hidden
+  // again at the end. It inks up to 1 over `inkIn` and back down over `inkOut`.
+  const { vertical } = S3;
+  const [inStart, inEnd] = vertical.in;
+  const [outStart, outEnd] = vertical.out;
+  const travel = vertical.travelOpacity;
+  timeline.set(rig.vertical, { opacity: travel }, p(inStart));
+  addTween(
+    timeline,
+    rig.vertical,
+    { opacity: travel },
+    { opacity: 1 },
+    p(vertical.inkIn[0]),
+    p(vertical.inkIn[1]),
+    'power1.inOut',
+  );
+  addTween(
+    timeline,
+    rig.vertical,
+    { opacity: 1 },
+    { opacity: travel },
+    p(vertical.inkOut[0]),
+    p(vertical.inkOut[1]),
+    'power1.inOut',
+  );
+  timeline.set(rig.vertical, { opacity: 0 }, p(outEnd));
+  addTween(
+    timeline,
+    rig.vertical,
+    { y: vertical.y.enter },
+    { y: vertical.y.hold },
+    p(inStart),
+    p(inEnd),
+    'power2.out',
+  );
+  addTween(
+    timeline,
+    rig.vertical,
+    { y: vertical.y.hold },
+    { y: vertical.y.leave },
+    p(outStart),
+    p(outEnd),
+    'power2.in',
+  );
+
+  addCopy(timeline, rig.profileCopy, S3.copy.in.map(p), S3.copy.out.map(p));
 }
 
 export function buildTimeline(rig) {
@@ -159,7 +278,8 @@ export function buildTimeline(rig) {
   for (const section of SECTIONS) timeline.addLabel(section.name, section.start);
   addS1(timeline, rig);
   addS2(timeline, rig);
-  // Later sections (S3-S6) add their tweens here.
+  addS3(timeline, rig);
+  // Later sections (S4-S6) add their tweens here.
   timeline.set({}, {}, 1); // keeps the duration at exactly 1
   return timeline;
 }

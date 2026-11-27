@@ -193,6 +193,76 @@ export const S2 = {
   ],
 };
 
+// §5. S3 Side profile + giant vertical type. The watch turns side-on (crown at the camera) over
+// t 0-0.35 while `watchRoot` slides 22 mm left so the strap ring is centred on x 0; then it drifts.
+const S2_END = { ...S2.stops[2].from, ...S2.stops[2].to };
+export const S3 = {
+  start: {
+    cameraPosition: S2_END.cameraPosition, // (0, -2, 230)
+    cameraTarget: S2_END.cameraTarget, // (0, -8, 0)
+    orientation: S2_END.orientation, // (2, -84, 0)
+    watchPosition: S2_END.watchPosition, // (0, 0, 0)
+    envRotationY: S2_END.envRotationY, // 140
+    envIntensity: 1.0,
+    exposure: 1.0,
+    // S2 ends on threshold 0.9 and S3's t 0 column says 0.92; it eases over the turn instead of
+    // jumping at p 0.32 (as S1 → S2 does).
+    threshold: S2_END.threshold,
+  },
+  side: {
+    // t 0.35: the hold pose.
+    cameraPosition: [0, 0, 310],
+    cameraTarget: [0, -4, 0],
+    orientation: [0, -90, 0], // dial faces world -X, crown faces the camera
+    watchPosition: [-22, 0, 0], // strap ring centred on x 0
+    envRotationY: 160,
+    envIntensity: 1.0,
+    exposure: 1.0,
+    threshold: 0.92,
+  },
+  end: {
+    cameraPosition: [0, 0, 290],
+    cameraTarget: [0, -4, 0],
+    orientation: [0, -96, 0],
+    watchPosition: [-22, 0, 0],
+    envRotationY: 175,
+    envIntensity: 0.95,
+    exposure: 0.98,
+    threshold: 0.92,
+  },
+  turn: [0, 0.35], // camera, target, watch position: power2.inOut; slerp power2.inOut
+  // The background darkens over the hold (t 0.35-1, power1.inOut); its centre stays S1's.
+  background: { from: 0.35, inner: '#e9edf3', outer: '#c3cad8', radius: 0.7 },
+  ringOut: [0, 0.2], // the S1 progress ring fades out (§3)
+  // Giant vertical AARON (3D, wght 200, lapis): rotated +90° about Z so it reads bottom → top, at
+  // world z 0 inside the strap ring. Placed from screen numbers at the hold camera (t 0.35):
+  // `y` = centre of the ink as a share of the viewport height (x is 50%); `length` = the ink
+  // length as a share of the height. The cap height follows from the ink length of "AARON" in
+  // cap heights: 4.779, measured in troika with the display letter-spacing (-0.01 em).
+  vertical: {
+    text: 'AARON',
+    z: 0,
+    length: 0.56, // v2.4: was 0.63 (cap height 20.8% of the width)
+    inkCapHeights: 4.779,
+    y: { enter: 1.5, hold: 0.49, leave: -0.5 }, // v2.4: hold was 0.47
+    in: [0.05, 0.35], // power2.out
+    out: [0.75, 1.0], // power2.in
+    // v2.4: the word travels faded (below §1.5's 0.4), so it may cross TikTok's zones; it inks up
+    // to 1 over `inkIn` as it lands and back down over `inkOut` as it leaves (power1.inOut).
+    travelOpacity: 0.35,
+    inkIn: [0.3, 0.35],
+    inkOut: [0.75, 0.8],
+  },
+  // v2.4: left 8%; centred on y 13.5% in ?record (was 30%, on the head and the word), y 86% for
+  // visitors in portrait (under the minimal header's band otherwise), y 30% on desktop. See landing.css.
+  copy: {
+    title: 'Slim profile',
+    fact: '9.6 mm, crystal to caseback',
+    in: [0.3, 0.36],
+    out: [0.74, 0.8],
+  },
+};
+
 // §1.5 (v2.3). What must stay out of TikTok's UI zones in ?record portrait frames; the capture
 // script checks every frame and fails the run on a violation.
 //  - text (DOM and 3D) at opacity ≥ textMinOpacity: it may only pass through a zone faded;

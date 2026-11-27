@@ -1,6 +1,6 @@
 # AARON landing page: storyboard
 
-Status: **v2.3** (27 Nov 2026): v2 as approved with the edits in §0.2, plus the S1 framing fix in §0.3, the S2 Bezel/copy fix in §0.4 and the safe-zone rules + S2 fixes in §0.5. Every number here is meant to be
+Status: **v2.4** (27 Nov 2026): v2 as approved with the edits in §0.2, plus the S1 framing fix in §0.3, the S2 Bezel/copy fix in §0.4, the safe-zone rules + S2 fixes in §0.5 and the S3 copy/type fix in §0.6. Every number here is meant to be
 built exactly. If a capture shows a number is wrong, change it here first (with the reason), then
 in code.
 
@@ -91,6 +91,28 @@ dial behind the bezel; only a sliver shows, and no env rotation from 0° to 330�
 ≤ 15 at p 0.32 for every value). The hold starts deep blue (blue-red 66 at p 0.25) and fades to
 steel as the flank takes over. A deeper dial late in the hold would need a less side-on orientation
 (open).
+
+### 0.6 v2.4: S3 copy and vertical type (from the first S3 capture, 27 Nov 2026)
+
+Built as v2.3, the S3 hold (p 0.4, 1080x1920) put the "Slim profile" copy (y 25.1-34.9%, ink x
+8-63%) on the head (x 10.7-29.5%, y ≥ 27.9%), the strap's top band (y ≥ 21.7%) and the top of
+AARON (x 37.7-62.3%). The only clear band is the top of the frame. And the word slid through
+TikTok's bottom zone on its way in (ink bottom 186 / 116 / 86% at p 0.33 / 0.34 / 0.35) and the
+top zone on its way out (ink top 7.3% at p 0.43) at full opacity, which §1.5 forbids. Changes,
+approved 27 Nov 2026. Extents are the ink box / every vertex projected, % of the viewport:
+
+| Number | v2.3 | v2.4 | Measured before | Measured after |
+|---|---|---|---|---|
+| S3 copy centre | left 8%, y 30% | left 8%, y 13.5% | box y 25.1-34.9% on head, strap and word | box y 8.6-18.4% (8.5% at its exit rise); nothing behind it |
+| AARON ink length / hold centre | 63% / y 47% | 56% / y 49% (cap height 20.8% of the width) | y 15.4-78.5% (t 0.35), 13.5-80.0% (t 0.77) | y 21.0-77.0% (t 0.35), 19.4-78.4% (t 0.75) |
+| AARON travel opacity | 1 | 0.35; 0.35 → 1 over t 0.30-0.35, 1 → 0.35 over t 0.75-0.80 (power1.inOut) | 5 zone violations | safe zones OK |
+| S3 copy, visitors (portrait) | as `?record` | x 8%, y 86% (no TikTok UI for visitors) | at y 13.5% the title (y 8.6-14.1%) sat in the minimal header's band (y 8-15.5%) | title y 81.1-86.6%, fact 87.2-90.9%; word ends at 78.4% |
+| S3 copy, desktop (§9) | as `?record` | left column x 8-34%, y 30% | title ran into the "AARON" wordmark | title y 25.7-30.6%, fact 31.1-34.3%; header ends at y 14.7%, head starts at x 35.5% |
+
+The ink of "AARON" is 4.779 cap heights long (troika, letter-spacing -0.01 em). v2.3's "cap height
+21.8% of width" and "63% of height" disagreed (63% gives 23.4%); v2.4 states the length and derives
+the cap height. The word's centre sits 2% below the ring's (y 46.9%); the closest gap between the
+copy box and the word is 1.0% (≈ 10 CSS px between inks) at t 0.75, as the camera dolly grows it.
 
 ---
 
@@ -366,8 +388,8 @@ The head is the vertical slab on the ring's left, x ≈ 14%-27%, crown towards t
 
 | Element | Kind | Position | Size / colour | Behaviour |
 |---|---|---|---|---|
-| `AARON` vertical | 3D, rotated +90° about Z (reads bottom→top), world z 0 (inside the ring; the band hides letters where it crosses them) | x 50%; y 150% (t 0.05) → 47% (t 0.35), holds to t 0.75, → -50% (t 1.0) | string length 63% of height (y 15.5-78.5% when holding), cap height 21.8% of width; wght 200, `#1d2f6f` | in power2.out, out power2.in. x 39-61% |
-| Copy | DOM | left 8%, y 30% | title 32 px wght 300 "Slim profile"; fact 16 px wght 400 "9.6 mm, crystal to caseback" | in t 0.3-0.36, out t 0.74-0.8. Same text in both modes |
+| `AARON` vertical | 3D, rotated +90° about Z (reads bottom→top), world z 0 (inside the ring; the band hides letters where it crosses them) | x 50%; ink centre y 150% (t 0.05) → 49% (t 0.35, v2.4), holds to t 0.75, → -50% (t 1.0). Screen numbers at the t 0.35 camera | ink length 56% of height (v2.4; y 21.0-77.0% at t 0.35, 19.4-78.4% at t 0.75 as the camera closes in), cap height 20.8% of width; wght 200, `#1d2f6f` | in power2.out, out power2.in. Opacity 0.35 while travelling; 0.35 → 1 over t 0.30-0.35, 1 → 0.35 over t 0.75-0.80 (v2.4). x 39-61% |
+| Copy | DOM | left 8%, y 13.5% in `?record` (v2.4; box y 8.6-18.4%, above the word); visitors in portrait y 86%; desktop y 30% (left column) | title 32 px wght 300 "Slim profile"; fact 16 px wght 400 "9.6 mm, crystal to caseback" | in t 0.3-0.36, out t 0.74-0.8. Same text in both modes |
 
 ---
 

@@ -243,6 +243,16 @@ Trade-off: a part or text that isn't registered with `__aaron` isn't checked; on
 Say it in an interview: "I turned a design rule into a failing check. A negative test with the old Bezel framing fails with 'crown x 96.04% > 85%'."
 Where in code: `client/src/landing/storyboard.js` (`SAFE_ZONES`, `ZONE_RULES`, `focalRanges`), `scripts/capture.mjs` (`zoneViolations`), `client/src/dev/aaron.js` (`screenBox`)
 
+## Giant 3D type placed from screen numbers, and what the capture changed (S3, v2.4)
+Problem: S3's vertical AARON is 3D text inside the strap ring (so the band can hide letters), but the storyboard gives it in screen terms: centred on x 50%, 63% of the height. The first capture also showed two clashes: the copy at y 30% sat on the watch head, the strap and the word, and the word slid through TikTok's caption and top zones at full opacity.
+Options for placement: A) put the text in screen space (an overlay); B) guess a world size and nudge; C) unproject the screen numbers at the hold camera onto the word's plane (z 0), size it from the ink length in cap heights, and centre the ink (troika's `visibleBounds`), not the layout box.
+Chose: C. The tween animates the screen share; each frame turns it into a world position. The ink length came out 4.779 cap heights, not the 4.851 I was given, so the constant is measured, not assumed.
+For the clashes: measured, tested one candidate, reverted it and proposed it: copy to y 13.5% in `?record`, word 56% long centred on y 49%, travelling at 0.35 opacity and inking up only while it holds. After approval, the desktop capture showed the new copy hitting the visitors' header, which the TikTok check can't see (no header in `?record`), so visitors got their own placement (y 86% portrait, y 30% desktop), proposed and approved the same way.
+Why: the storyboard stays the source of truth, and the zone checker now passes on the travel frames too, not only on the holds.
+Trade-off: the word is smaller (cap height 20.8% of the width instead of 23.4%), and the copy sits in a different place per mode.
+Say it in an interview: "I placed 3D text from 2D design numbers by unprojecting through the camera the designer framed. The capture script then caught that a moving word still counts as text in TikTok's UI zones, so it travels faded and only inks up when it lands."
+Where in code: `client/src/landing/scene/VerticalWord.jsx`, `client/src/landing/storyboard.js` (`S3`), `client/src/landing/timeline.js` (`addS3`), `STORYBOARD.md` §0.6
+
 ## Every dependency, and why
 - `express`: routing. Version 5 passes async errors to the error handler.
 - `pg`: PostgreSQL driver.
