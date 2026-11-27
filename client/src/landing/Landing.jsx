@@ -4,6 +4,7 @@
 import { Component, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { useLocation } from 'react-router-dom';
+import { readCaptureModes } from '../lib/captureModes.js';
 import { CopyBlocks } from './CopyBlocks.jsx';
 import { ExplodeLabels } from './ExplodeLabels.jsx';
 import { Finale } from './Finale.jsx';
@@ -29,11 +30,8 @@ function useModes() {
   const { search } = useLocation();
   return useMemo(
     () => ({
-      isRecordMode: new URLSearchParams(search).has('record'),
-      // ?quality=full forces recording quality for visitors too (the capture script uses it).
-      isFullQuality:
-        new URLSearchParams(search).has('record') ||
-        new URLSearchParams(search).get('quality') === 'full',
+      // ?record and ?quality=full (the capture script) only work in dev builds (captureModes.js).
+      ...readCaptureModes(search),
       prefersStill: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     }),
     [search],

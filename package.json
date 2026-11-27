@@ -21,5 +21,8 @@
   "devDependencies": {
     "playwright": "1.65.1",
     "prettier": "^3.10.1"
+  },
+  "engines": {
+    "node": ">=22.9"
   }
 }

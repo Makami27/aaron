@@ -298,6 +298,24 @@ Problem: the finale shows the real price from the API, but the API can be down, 
 Chose: one fetch on mount, no cache; if it fails or the watch is missing, the price element isn't rendered at all (never a stale number). The page only reports "ready" to the capture scripts once the fetch has settled either way, so every frame of a recording has the same price state.
 Where in code: `client/src/landing/Finale.jsx` (`useLivePrice`), `client/src/landing/Landing.jsx` (`isReady`)
 
+## Static client on a CDN, API behind a same-origin proxy
+Problem: the free API host sleeps after 15 idle minutes, the landing page must load instantly from a TikTok link, and the admin cookie is SameSite=Strict.
+Options: A) one service serving both (the Dockerfile way); B) client on a CDN calling the API's own domain with CORS; C) client on a CDN with an /api rewrite to the API host.
+Chose: C (Vercel → Render → Neon)
+Why: A would make every first visit wait up to a minute for the sleeping server. B breaks admin login, because a strict cookie is never sent cross-site. C keeps one origin in the browser, so there's no CORS and the cookie still works, and the heavy 3D page is served from the CDN even while the API sleeps.
+Trade-off: Vercel gives up on a proxied call after 30 s, so the first API call after a long idle can fail (the price hides itself). Rate limits need `TRUST_PROXY`, or every visitor shares the proxy's IP.
+Say it in an interview: "I split the static page from the API so a cold API never delays the first paint, and proxied /api so the browser sees one origin: no CORS, and my strict admin cookie keeps working."
+Where in code: `client/vercel.json`, `server/src/app.js` (`trust proxy`), `server/src/middleware/cors.js`, `DEPLOY.md`
+
+## A health check that never touches the database
+Problem: uptime pings and the host's health check would keep a scale-to-zero database awake and burn its free compute hours (Neon: 100 a month; always-on at 0.25 CU is about 186).
+Options: A) keep `SELECT 1` in `/api/health`; B) no DB in `/api/health`, with a separate `/api/health/db`.
+Chose: B
+Why: "is the process up" and "is the database up" are different questions; only the first should be asked every few minutes.
+Trade-off: a green `/api/health` doesn't prove the database works; that's what `/api/health/db` is for.
+Say it in an interview: "My liveness check costs nothing. The database check exists, but nothing polls it."
+Where in code: `server/src/routes/health.js`, `server/tests/health.test.js`
+
 ## Every dependency, and why
 - `express`: routing. Version 5 passes async errors to the error handler.
 - `pg`: PostgreSQL driver.

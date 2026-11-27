@@ -17,6 +17,7 @@ export default defineConfig({
       // High enough that the tests never meet the limits.
       LOGINS_PER_15_MINUTES: '1000',
       CHECKOUTS_PER_MINUTE: '100000',
+      CORS_ORIGINS: 'https://shop.example.test',
     },
   },
 });

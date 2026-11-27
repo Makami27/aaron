@@ -19,6 +19,21 @@ function requiredSecret(name) {
   return value;
 }
 
+// "a.com, b.com" → ['a.com', 'b.com']. Empty or unset → no cross-origin access at all.
+function list(name) {
+  return (process.env[name] ?? '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+// Express's `trust proxy`: a hop count ("2"), or a value like "loopback". Unset → trust no proxy.
+function trustProxy() {
+  const value = process.env.TRUST_PROXY?.trim();
+  if (!value) return false;
+  return /^\d+$/.test(value) ? Number(value) : value;
+}
+
 export const config = {
   isProduction,
   port: Number(process.env.PORT ?? 3000),
@@ -28,6 +43,12 @@ export const config = {
   adminPassword: requiredSecret('ADMIN_PASSWORD'),
   loginsPer15Minutes: Number(process.env.LOGINS_PER_15_MINUTES ?? 10),
   checkoutsPerMinute: Number(process.env.CHECKOUTS_PER_MINUTE ?? 10),
+  // Only needed when the client calls the API on another origin (VITE_API_URL). The recommended
+  // deployment proxies /api through the frontend host instead, so this stays empty.
+  corsOrigins: list('CORS_ORIGINS'),
+  // Behind hosting proxies every request comes from the proxy's address; without this, all
+  // buyers share one rate limit. Set to the number of proxies in front of the server.
+  trustProxy: trustProxy(),
   paystack: {
     secretKey: requiredSecret('PAYSTACK_SECRET_KEY'),
     baseUrl: process.env.PAYSTACK_BASE_URL || 'https://api.paystack.co',

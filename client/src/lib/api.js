@@ -1,5 +1,10 @@
 // Talks to the server. Every failure becomes an ApiError with the server's code and message.
 
+// Where the API lives. Empty (the default) means this site's own /api, which the dev server and the
+// production host both proxy to the Express server. Set VITE_API_URL at build time only to call an
+// API on another origin; that origin must then be in the server's CORS_ORIGINS.
+const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
+
 export class ApiError extends Error {
   constructor(code, message) {
     super(message);
@@ -10,7 +15,7 @@ export class ApiError extends Error {
 export async function api(path, { method = 'GET', body } = {}) {
   let response;
   try {
-    response = await fetch(`/api${path}`, {
+    response = await fetch(`${API_BASE}/api${path}`, {
       method,
       headers: body ? { 'Content-Type': 'application/json' } : undefined,
       body: body ? JSON.stringify(body) : undefined,

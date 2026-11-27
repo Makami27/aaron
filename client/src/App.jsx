@@ -4,6 +4,7 @@ import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import { Footer } from './components/Footer.jsx';
 import { Header } from './components/Header.jsx';
 import { useBag } from './lib/bag.jsx';
+import { readCaptureModes } from './lib/captureModes.js';
 
 const Admin = lazy(() => import('./pages/admin/Admin.jsx'));
 // The landing page carries three.js, so it loads on its own too.
@@ -48,7 +49,7 @@ function useScrollToTopOnNavigate(pathname) {
 export function App() {
   const { pathname, search } = useLocation();
   const isLanding = pathname === '/';
-  const isRecording = isLanding && new URLSearchParams(search).has('record');
+  const isRecording = isLanding && readCaptureModes(search).isRecordMode;
   const { items } = useBag();
   const bagCount = items.reduce((sum, item) => sum + item.quantity, 0);
   useScrollToTopOnNavigate(pathname);

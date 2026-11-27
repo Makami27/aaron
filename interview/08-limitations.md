@@ -20,8 +20,11 @@
   gets "already being prepared" until the hold ends.
 - **A buyer who edits the bag, then pays on the old Paystack page as well, pays twice** for two orders. Both are
   honest orders if stock allows.
-- **Hold hoarding** is slowed (2 per watch, a limit per IP), not prevented. Behind a proxy, Express must be told
-  to trust it, or every buyer shares one IP address and one limit.
+- **Hold hoarding** is slowed (2 per watch, a limit per IP), not prevented. Behind proxies, `TRUST_PROXY` must
+  match the number of hops (2 for Vercel → Render, not yet verified on the real hosts), or every buyer shares one
+  IP address and one limit.
+- **Not deployed yet.** `DEPLOY.md` has the plan; the free API host sleeps after 15 idle minutes and takes up to a
+  minute to wake, and Vercel gives up on a proxied call after 30 s.
 - **One admin password.** No accounts, no record of who did what.
 - **No email.** A buyer who loses the order link can't find the order.
 - **The client says "15 minutes"** in its text. If `HOLD_MINUTES` changes, change the text too.
