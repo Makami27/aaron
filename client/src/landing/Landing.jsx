@@ -4,6 +4,7 @@
 import { Component, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { useLocation } from 'react-router-dom';
+import { CopyBlocks } from './CopyBlocks.jsx';
 import { Loader } from './Loader.jsx';
 import { MiniHeader } from './MiniHeader.jsx';
 import { createRig, introAmount, sceneSeconds } from './rig.js';
@@ -74,6 +75,7 @@ function useOverlay(rig, refs, isRecordMode) {
       if (cue.current) cue.current.style.opacity = String(Math.min(intro, rig.text.cue));
     };
     gsap.ticker.add(update);
+    window.__aaron?.register({ dom: { line: refs.line.current, cue: refs.cue.current } });
     return () => gsap.ticker.remove(update);
   }, [rig, refs, isRecordMode]);
 }
@@ -119,7 +121,7 @@ export function Landing() {
     });
     return () => {
       scroll.stop();
-      window.__aaron?.unregister('lenis', 'sections', 'scrollLength', 'parts', 'target');
+      window.__aaron?.unregister('lenis', 'sections', 'scrollLength', 'parts', 'target', 'dom');
     };
   }, [timeline, rig, prefersStill]);
 
@@ -161,6 +163,7 @@ export function Landing() {
         <p className="landing-line" ref={(element) => (refs.line.current = element)}>
           Twelve stones. Twelve watches.
         </p>
+        <CopyBlocks rig={rig} isRecordMode={isRecordMode} />
         {!isRecordMode && (
           <div className="landing-cue" ref={(element) => (refs.cue.current = element)}>
             <span className="landing-cue-line" />

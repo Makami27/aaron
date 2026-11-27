@@ -99,6 +99,67 @@
   }
 }
 
+/* S2 copy (§4): a fixed band, left-aligned, box x 8%-78%. Each block is stacked in the same place
+   and only one is ever visible. --rise (CSS px at 360 wide) comes from the rig each frame. */
+.landing-copy-block {
+  --rise: 8;
+  position: absolute;
+  left: 8%;
+  width: 70%;
+  margin: 0;
+  color: var(--ink);
+  opacity: 0;
+  transform: translateY(calc(var(--rise) * 1px * var(--landing-scale)));
+}
+
+.landing-copy-number,
+.landing-copy-title,
+.landing-copy-text {
+  margin: 0;
+}
+
+/* Visitors: number 14 px and title on one row (v2.2), then up to three lines; top at y 66%. */
+.landing-copy.is-visitor .landing-copy-block {
+  top: 66%;
+}
+
+.landing-copy-heading {
+  display: flex;
+  align-items: baseline;
+  gap: calc(12px * var(--landing-scale));
+}
+
+.landing-copy-number {
+  color: var(--slate);
+  font-size: calc(14px * var(--landing-scale));
+  font-weight: 500;
+  line-height: calc(18px * var(--landing-scale));
+  font-variant-numeric: tabular-nums;
+}
+
+.landing-copy-title {
+  font-size: calc(32px * var(--landing-scale));
+  font-weight: 300;
+  line-height: 1.1;
+}
+
+.landing-copy-text {
+  margin-top: calc(4px * var(--landing-scale));
+  font-size: calc(16px * var(--landing-scale));
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+/* ?record: title + one-line fact (≈ 63 px), centred on y 74%, so y 69-79%. */
+.landing-copy.is-record .landing-copy-block {
+  top: 74%;
+  transform: translateY(calc(-50% + var(--rise) * 1px * var(--landing-scale)));
+}
+
+.landing-copy.is-record .landing-copy-text {
+  white-space: nowrap;
+}
+
 /* Minimal header: a 48 px band starting below TikTok's top 8%. */
 .mini-header {
   position: fixed;
@@ -205,5 +266,10 @@
 @media (min-aspect-ratio: 1/1) {
   .landing {
     --landing-scale: 1.25;
+  }
+
+  /* Desktop (§9): S2 copy moves to a left column, x 8%-34%. Same y rules. */
+  .landing-copy-block {
+    width: 26%;
   }
 }

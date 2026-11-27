@@ -74,6 +74,117 @@ export const S1 = {
   cueOut: [0.05, 0.2],
 };
 
+// §4. S2 Pinned rotation + copy. Three stops; at each the watch holds (a slow linear drift) while
+// its copy shows, then turns to the next stop with no copy on screen. `turn` is the local t range of
+// the turn INTO the stop, `hold` the drift range. A stop's `from` values are reached at the end of
+// its turn, its `to` values at the end of its hold.
+export const S2 = {
+  start: {
+    cameraPosition: S1.end.cameraPosition,
+    cameraTarget: S1.end.cameraTarget,
+    orientation: S1.end.orientation,
+    watchPosition: S1.watchPosition,
+    envRotationY: S1.end.envRotationY,
+    envIntensity: S1.end.envIntensity,
+    exposure: S1.end.exposure,
+    // S1 ends on threshold 0.92 and S2's t 0 column says 0.9; it eases over the first turn
+    // instead of jumping at p 0.1.
+    threshold: S1.bloom.threshold,
+    crosshair: 0,
+  },
+  // v2.1: the whole watch re-centres from S1's x -3 mm during the first turn.
+  watchPosition: [0, 0, 0],
+  stops: [
+    {
+      name: 'case',
+      turn: [0.0, 0.1],
+      hold: [0.1, 0.28],
+      from: {
+        cameraPosition: [0, 0, 230],
+        cameraTarget: [0, -14, 0],
+        orientation: [6, -62, 0],
+        envRotationY: 50,
+        envIntensity: 1.1,
+        exposure: 1.05,
+        threshold: 0.9,
+        crosshair: 0,
+      },
+      to: { orientation: [6, -65, 0], envRotationY: 60 },
+      copy: { in: [0.1, 0.14], out: [0.24, 0.28] },
+    },
+    {
+      name: 'bezel',
+      turn: [0.28, 0.38],
+      hold: [0.38, 0.58],
+      from: {
+        // v2.2: was (0, 34, 180) → (0, -11, 0); the strap hung behind the copy.
+        cameraPosition: [0, 34, 212], // elevation ≈ 14°, d ≈ 218.5
+        cameraTarget: [0, -19, 0],
+        orientation: [-22, -18, 0],
+        envRotationY: 90,
+        envIntensity: 1.15,
+        exposure: 1.05,
+        threshold: 0.88,
+        crosshair: 0.6,
+      },
+      to: { orientation: [-22, -21, 0], envRotationY: 100 },
+      copy: { in: [0.38, 0.42], out: [0.54, 0.58] },
+    },
+    {
+      name: 'finishing',
+      turn: [0.58, 0.68],
+      hold: [0.68, 1.0],
+      from: {
+        cameraPosition: [0, -4, 200],
+        cameraTarget: [0, -14, 0],
+        orientation: [4, -78, 6],
+        envRotationY: 125,
+        envIntensity: 1.1,
+        exposure: 1.05,
+        threshold: 0.9,
+        crosshair: 0.6,
+      },
+      to: {
+        cameraPosition: [0, -2, 230],
+        cameraTarget: [0, -8, 0],
+        orientation: [2, -84, 0],
+        envRotationY: 140,
+        envIntensity: 1.0,
+        exposure: 1.0,
+        crosshair: 0,
+      },
+      copy: { in: [0.68, 0.72], out: [0.92, 0.96] },
+    },
+  ],
+  bloom: 0.25,
+  // 1 CSS px #d3d9e6 lines through this screen point (x, y from the top), opacity `crosshair`.
+  crosshairCentre: [0.5, 0.295], // v2.2: through the Bezel stop's bezel centre (was y 36%)
+  copyRise: 8, // CSS px: in from +8 px, out to -8 px
+  // Copy text (§4). ?record shows title + fact; visitors number + title + sentence.
+  copy: [
+    {
+      number: '01 / 03',
+      title: 'Case',
+      fact: '40 mm brushed steel',
+      sentence: '40 mm of brushed steel, with polished lugs that catch the light.',
+    },
+    {
+      number: '02 / 03',
+      title: 'Bezel',
+      fact: 'polished, stepped to the stone',
+      sentence:
+        'A thin polished ring, stepped down to the stone, so nothing sits between you and the dial.',
+    },
+    {
+      number: '03 / 03',
+      title: 'Finishing',
+      fact: 'brushed and polished',
+      sentence:
+        'Brushed sides, polished edges and crown. Two finishes you can feel with a thumbnail.',
+    },
+  ],
+};
+
 // §1.10. Rendering quality. `full` for ?record, recording and captures (frame by frame, so speed
 // doesn't matter); `live` for visitors, tuned for real-time frame rate.
 export const QUALITY = {

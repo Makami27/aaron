@@ -2,7 +2,8 @@
 // import.meta.env.DEV is true, so it never reaches the production bundle.
 //
 // The 3D scene hands things in with __aaron.register({ camera, renderer, scene, parts, target,
-// sections, lenis, scrollLength }). Anything not registered falls back to plain page scrolling,
+// sections, lenis, scrollLength, dom }). `dom` maps names to DOM text elements, so dump() can
+// report where the overlay text sits. Anything not registered falls back to plain page scrolling,
 // so the hooks also work on today's page.
 //
 //   __aaron.setProgress(p)                     scroll to progress p (0-1), resolves with dump()
@@ -155,6 +156,31 @@ function describeParts() {
   );
 }
 
+// Registered DOM text: its box as % of the viewport and its computed opacity.
+function describeDom() {
+  if (!registry.dom) return null;
+  const entries = Object.entries(registry.dom).filter(([, element]) => element?.isConnected);
+  return Object.fromEntries(
+    entries.map(([name, element]) => {
+      const rect = element.getBoundingClientRect();
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      return [
+        name,
+        {
+          opacity: round(Number(getComputedStyle(element).opacity)),
+          screen: {
+            x0: round((rect.left / width) * 100),
+            x1: round((rect.right / width) * 100),
+            y0: round((rect.top / height) * 100),
+            y1: round((rect.bottom / height) * 100),
+          },
+        },
+      ];
+    }),
+  );
+}
+
 function describeCamera() {
   const { camera } = registry;
   if (!camera) return null;
@@ -218,6 +244,7 @@ function dump() {
     frames: frameStats(frameTimes),
     camera: describeCamera(),
     parts: describeParts(),
+    dom: describeDom(),
     renderer: describeRenderer(),
   };
 }
@@ -297,10 +324,11 @@ const api = {
   frozenTime: null,
   // The live objects, for experiments from the console or a script (dev only).
   registry,
-  // `parts` merges, so several components can each hand in their own parts.
-  register({ parts, ...entries }) {
+  // `parts` and `dom` merge, so several components can each hand in their own parts.
+  register({ parts, dom, ...entries }) {
     Object.assign(registry, entries);
     if (parts) registry.parts = { ...registry.parts, ...parts };
+    if (dom) registry.dom = { ...registry.dom, ...dom };
   },
   unregister(...keys) {
     for (const key of keys) delete registry[key];

@@ -30,6 +30,9 @@
 - **Frame rate was measured only in headless Chrome on the build laptop** (Intel HD 520): live visitors hit
   59-60 fps for S1 after the quality profiles (26 Nov 2026). Not yet checked in Chrome DevTools on a visible window,
   on a phone, or with S2-S6 built.
+- **`__aaron.dump()` screen boxes overstate tilted parts.** They project the corners of a world-space bounding
+  box, so a part seen at an angle reads a few % bigger than it draws (S2 Bezel: box y 6.3-72.2%, real
+  vertices 7.0-67.4%). Safe-zone sign-off for S2 used every vertex projected instead.
 - **No ffmpeg on the build machine**, so `scripts/record.mjs` stops at the PNG frames and prints the command.
 - **`tools/measure-hero.mjs` measures the old poster hero** (its performance marks no longer exist).
 - **No image upload.** The admin types a path or an address.

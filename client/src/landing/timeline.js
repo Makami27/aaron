@@ -4,7 +4,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { quaternionFromDegrees } from './rig.js';
-import { S1, SECTIONS, at } from './storyboard.js';
+import { S1, S2, SECTIONS, at } from './storyboard.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -93,11 +93,83 @@ function addS1(timeline, rig) {
   fadeOut('cue', S1.cueOut);
 }
 
+const xyz = ([x, y, z]) => ({ x, y, z });
+const LIGHT_KEYS = ['envRotationY', 'envIntensity', 'exposure'];
+const pick = (values, keys) => Object.fromEntries(keys.map((key) => [key, values[key]]));
+
+// One S2 move between two poses (§4): camera, target and orientation with `cameraEase`; light,
+// bloom threshold and crosshair with `lightEase`.
+function addMove(timeline, rig, from, to, start, end, { cameraEase, lightEase }) {
+  const { camera } = rig;
+  const move = (target, a, b, ease) => addTween(timeline, target, a, b, start, end, ease);
+  move(camera.position, xyz(from.cameraPosition), xyz(to.cameraPosition), cameraEase);
+  move(camera.target, xyz(from.cameraTarget), xyz(to.cameraTarget), cameraEase);
+  addTurn(timeline, rig, from.orientation, to.orientation, start, end, cameraEase);
+  move(rig.light, pick(from, LIGHT_KEYS), pick(to, LIGHT_KEYS), lightEase);
+  move(rig.post, { threshold: from.threshold }, { threshold: to.threshold }, lightEase);
+  move(rig.background, { crosshair: from.crosshair }, { crosshair: to.crosshair }, lightEase);
+}
+
+// S2: turn into each stop (no copy), then hold with a linear drift while its copy shows.
+function addS2(timeline, rig) {
+  const p = (t) => at('s2', t);
+  const [firstTurnStart, firstTurnEnd] = S2.stops[0].turn;
+  addTween(
+    timeline,
+    rig.watch.position,
+    xyz(S2.start.watchPosition),
+    xyz(S2.watchPosition),
+    p(firstTurnStart),
+    p(firstTurnEnd),
+    'power2.inOut',
+  );
+
+  let pose = S2.start;
+  S2.stops.forEach((stop, i) => {
+    const arrived = { ...pose, ...stop.from };
+    const [turnStart, turnEnd] = stop.turn;
+    const [holdStart, holdEnd] = stop.hold;
+    addMove(timeline, rig, pose, arrived, p(turnStart), p(turnEnd), {
+      cameraEase: 'power2.inOut',
+      lightEase: 'power1.inOut',
+    });
+    pose = { ...arrived, ...stop.to };
+    addMove(timeline, rig, arrived, pose, p(holdStart), p(holdEnd), {
+      cameraEase: 'none',
+      lightEase: 'none',
+    });
+
+    const block = rig.copy[i];
+    const rise = S2.copyRise;
+    const [inStart, inEnd] = stop.copy.in;
+    const [outStart, outEnd] = stop.copy.out;
+    addTween(
+      timeline,
+      block,
+      { opacity: 0, y: rise },
+      { opacity: 1, y: 0 },
+      p(inStart),
+      p(inEnd),
+      'power2.out',
+    );
+    addTween(
+      timeline,
+      block,
+      { opacity: 1, y: 0 },
+      { opacity: 0, y: -rise },
+      p(outStart),
+      p(outEnd),
+      'power2.in',
+    );
+  });
+}
+
 export function buildTimeline(rig) {
   const timeline = gsap.timeline({ paused: true, defaults: { ease: 'none' } });
   for (const section of SECTIONS) timeline.addLabel(section.name, section.start);
   addS1(timeline, rig);
-  // Later sections (S2-S6) add their tweens here.
+  addS2(timeline, rig);
+  // Later sections (S3-S6) add their tweens here.
   timeline.set({}, {}, 1); // keeps the duration at exactly 1
   return timeline;
 }

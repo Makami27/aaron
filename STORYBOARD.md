@@ -1,6 +1,6 @@
 # AARON landing page: storyboard
 
-Status: **v2.1** (26 Nov 2026): v2 as approved with the edits in §0.2, plus the S1 framing fix in §0.3. Every number here is meant to be
+Status: **v2.2** (27 Nov 2026): v2 as approved with the edits in §0.2, plus the S1 framing fix in §0.3 and the S2 Bezel/copy fix in §0.4. Every number here is meant to be
 built exactly. If a capture shows a number is wrong, change it here first (with the reason), then
 in code.
 
@@ -52,6 +52,21 @@ visitor scroll cue on top of LAZULI's L. Changes, approved 26 Nov 2026:
 | Scroll cue (visitors) | left 7%, y 74% | x 50%, y 90% | clear of LAZULI |
 
 Because S6 ends on S1 t = 0 (loop), its final camera and position change the same way (§8).
+
+### 0.4 v2.2: S2 Bezel framing and visitor copy (from the first S2 capture)
+
+At the Bezel hold (p 0.2, 1080x1920) the v2.1 camera let the lower strap hang behind the copy, so
+the fact line and the visitor sentence sat on navy strap and couldn't be read; the lugs broke the
+66% line and reached into the top TikTok zone. The visitor block (number row + title + 3-line
+sentence) measured 18 px taller than the 66-84% band allows. Changes, approved 27 Nov 2026.
+Extents are every vertex projected, % of the viewport:
+
+| Number | v2.1 | v2.2 | Measured before | Measured after |
+|---|---|---|---|---|
+| Bezel camera position | (0, 34, 180), d 185 | (0, 34, 212), d 218.5, elev. still 14° | strap y ≤ 78.0% (behind copy at 69.1-78.9%) | strap y ≤ 66.4% |
+| Bezel camera target | (0, -11, 0) | (0, -19, 0) | head (case, lugs) y 7.0-67.4%; bezel y 10.9-61.2% | head y 4.8-56.6%; bezel y 8.0-50.8% |
+| Crosshair centre | x 50%, y 36% | x 50%, y 29.5% (through the bezel centre) | — | bezel centre y 29.4% |
+| Visitor copy number | own row above the title | on the title row, before the title | block y 66.0-85.8% | see §4 |
 
 ---
 
@@ -262,19 +277,20 @@ copy fades in and out; then the watch **turns** to the next stop with no copy on
 
 | Property | t 0 | t 0.10 → 0.28 (Case) | t 0.38 → 0.58 (Bezel) | t 0.68 → 1.00 (Finishing) |
 |---|---|---|---|---|
-| Camera position | (0, -2, 250) | (0, 0, 230) | (0, 34, 180), elev. ≈ 14° | (0, -4, 200) → (0, -2, 230) |
-| Camera target | (0, -6, 0) | (0, -14, 0) | (0, -11, 0) | (0, -14, 0) → (0, -8, 0) |
+| Camera position | (0, -2, 250) | (0, 0, 230) | (0, 34, 212), elev. ≈ 14° (v2.2) | (0, -4, 200) → (0, -2, 230) |
+| Camera target | (0, -6, 0) | (0, -14, 0) | (0, -19, 0) (v2.2) | (0, -14, 0) → (0, -8, 0) |
 | Orientation (XYZ °) | (12, -40, 0) | (6, -62, 0) → (6, -65, 0): flank + crown | (-22, -18, 0) → (-22, -21, 0): dial tipped up, bezel in the highlight | (4, -78, 6) → (2, -84, 0): near side-on, brushed flank vs polished edge |
 | Part offsets | 0 | 0 | 0 | 0 |
 | Env rotation y | 20° | 50° → 60° | 90° → 100° | 125° → 140° |
 | envMapIntensity / exposure | 1.05 / 1.0 | 1.1 / 1.05 | 1.15 / 1.05 | 1.1 / 1.05 → 1.0 / 1.0 |
 | Bloom | 0.25 / thr 0.9 | 0.25 / 0.9 | 0.25 / thr 0.88 | 0.25 / 0.9 |
-| Background | as S1 | as S1 | crosshair 0.6 (`#d3d9e6`, 1 px, through x 50%, y 36%) | crosshair 0.6 → 0 by t 1 |
+| Background | as S1 | as S1 | crosshair 0.6 (`#d3d9e6`, 1 px, through x 50%, y 29.5% (v2.2)) | crosshair 0.6 → 0 by t 1 |
 
 Turns: camera power2.inOut, slerp power2.inOut. Drifts (inside holds): linear.
 
-Framing: Case (d 230, 4.40 CSS px/mm): head 48 mm spans y 11.5-60.5%, centre 36%. Bezel (d 185):
-head spans ≈ y 8.5-63.5%, case cropped left/right (macro). Finishing (d 200): head y 10-66%.
+Framing: Case (d 230, 4.40 CSS px/mm): head 48 mm spans y 11.5-60.5%, centre 36%. Bezel (d 218.5,
+v2.2): bezel y 8.0-50.8%, centre 29.4%; head 4.8-56.6% (upper lugs cropped by the top zone); strap
+≤ 66.4%. Finishing (d 200): head y 10-66%.
 
 **Copy blocks (S2)**: DOM, fixed band, left-aligned, box x 8%-78% (29-281 px).
 Motion: in = opacity 0→1 + y +8 px→0 (power2.out); out = opacity 1→0 + y 0→-8 px (power2.in).
@@ -287,7 +303,7 @@ Motion: in = opacity 0→1 + y +8 px→0 (power2.out); out = opacity 1→0 + y 0
 
 | Style | `?record` | Visitors |
 |---|---|---|
-| Number | — | 14 px wght 500 tabular `#566083` |
+| Number | — | 14 px wght 500 tabular `#566083`, on the title row before the title (v2.2) |
 | Title | 32 px / 1.1 wght 300 `#10173a` | same |
 | Fact / sentence | 16 px / 1.45 wght 400 `#10173a`, one line | 16 px / 1.45, max 3 lines |
 | Block position | centre y 74% (title + fact ≈ 63 px: y 69-79%) | top at y 66%; may run to y 84% (no TikTok UI for visitors) |

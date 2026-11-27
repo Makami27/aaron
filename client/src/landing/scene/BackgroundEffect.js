@@ -13,7 +13,8 @@ uniform vec2 centre;     // screen share, y from the top
 uniform float radius;    // share of the viewport height
 uniform float aspect;
 uniform vec3 lineColour;
-uniform float crosshair; // opacity of the 1 px lines through the centre
+uniform float crosshair; // opacity of the 1 px lines through crosshairCentre
+uniform vec2 crosshairCentre; // screen share, y from the top
 uniform vec2 resolution;
 
 void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
@@ -22,7 +23,8 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
   float t = clamp(length(offset) / radius, 0.0, 1.0);
   vec3 studio = mix(inner, outer, t * t * (3.0 - 2.0 * t));
 
-  vec2 pixels = abs(uv - middle) * resolution;
+  vec2 crossPoint = vec2(crosshairCentre.x, 1.0 - crosshairCentre.y);
+  vec2 pixels = abs(uv - crossPoint) * resolution;
   float line = (1.0 - step(0.5, min(pixels.x, pixels.y))) * crosshair;
   studio = mix(studio, lineColour, line);
 
@@ -42,6 +44,7 @@ export class BackgroundEffect extends Effect {
         ['aspect', new THREE.Uniform(1)],
         ['lineColour', new THREE.Uniform(new THREE.Color())],
         ['crosshair', new THREE.Uniform(0)],
+        ['crosshairCentre', new THREE.Uniform(new THREE.Vector2(0.5, 0.5))],
         ['resolution', new THREE.Uniform(new THREE.Vector2(1, 1))],
       ]),
     });

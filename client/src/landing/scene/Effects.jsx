@@ -27,6 +27,7 @@ export function Effects({ rig, quality }) {
     uniforms.get('centre').value.copy(rig.background.centre);
     uniforms.get('radius').value = rig.background.radius;
     uniforms.get('crosshair').value = rig.background.crosshair;
+    uniforms.get('crosshairCentre').value.copy(rig.background.crosshairCentre);
     background.setSize(size.width, size.height);
 
     if (bloom.current) {

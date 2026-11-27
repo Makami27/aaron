@@ -207,6 +207,33 @@ Trade-off: visitors see slightly softer edges than the video; captures must ask 
 Say it in an interview: "I measured before tuning: resolution was the cost, not draw calls. So live visitors get an adaptive pixel ratio (60 fps on a 2015 Intel GPU) while the recorder, which has no deadline, always renders the full version."
 Where in code: `client/src/landing/storyboard.js` (`QUALITY`), `client/src/landing/scene/LandingCanvas.jsx`
 
+## S2 as data: stops chained into turns and holds
+Problem: S2 has three stops, each a turn (camera, orientation, light) and then a hold with a slow drift, with copy that must never show during a turn. Hand-writing ~40 tweens invites a value that doesn't match where the last tween left off, which shows as a jump when scrubbing.
+Options: A) write every tween by hand; B) describe each stop as data (`turn`, `hold`, `from`, `to`, `copy`) and generate the tweens, each starting from the pose the previous one ended on.
+Chose: B
+Why: every tween's start value is the previous tween's end value by construction, so scrubbing in either direction can't jump. The numbers in `storyboard.js` read like the STORYBOARD table.
+Trade-off: a hold whose camera doesn't move still gets a (constant) camera tween. It costs nothing and pins the value when scrubbing backwards.
+Say it in an interview: "Each stop is a row of the storyboard table. A loop turns the rows into turn and hold tweens and carries the pose forward, so there is no place for a seam."
+Where in code: `client/src/landing/storyboard.js` (`S2`), `client/src/landing/timeline.js` (`addS2`, `addMove`)
+
+## Overlay copy: rig values on the GSAP ticker, applied as a CSS variable
+Problem: the S2 copy fades and rises 8 px with scroll; visitors and `?record` show different text in different places.
+Options: A) React state per block; B) GSAP tweening the DOM nodes directly; C) GSAP tweens plain numbers in the rig, and one ticker callback copies them to `opacity` and a `--rise` custom property.
+Chose: C
+Why: scrolling never re-renders React (CLAUDE.md), the timeline stays free of DOM references, and CSS decides the layout per mode (`top: 66%` for visitors, centred on 74% in `?record`, a left column on desktop) while JS only says "how far along".
+Trade-off: the rise is in 360-wide CSS px, so CSS multiplies it by `--landing-scale` for desktop.
+Say it in an interview: "The timeline animates numbers, not elements. One ticker callback is the only code that touches the DOM, so the same timeline drives both modes and both layouts."
+Where in code: `client/src/landing/CopyBlocks.jsx`, `client/src/landing/landing.css`
+
+## A storyboard number changed because the capture said so (v2.2)
+Problem: at the S2 Bezel stop, the storyboard's camera (d 185) let the lower strap hang to y 78% of the screen, right behind the copy, and the lugs reached 67.4% (the limit is 66%). The visitor copy block also measured 66-85.8% against a 66-84% band.
+Options: A) tweak the camera quietly until it looks right; B) put a scrim behind the copy; C) measure, test one candidate, revert it, and propose it with before/after numbers.
+Chose: C. Camera (0, 34, 212) → target (0, -19, 0), same 14° elevation; crosshair moved to the bezel centre (y 29.5%); the visitor number moved onto the title row. Approved and recorded as STORYBOARD v2.2.
+Why: the storyboard is the source of truth, so a silent code-only fix would leave the two disagreeing. Measured after: bezel y 8.0-50.8%, head ≤ 56.6%, strap ≤ 66.4%.
+Trade-off: the Bezel stop is less of a macro shot (d 218 instead of 185).
+Say it in an interview: "The capture showed the copy sitting on the strap. I didn't nudge numbers until it looked fine: I measured, tried one candidate, put the before/after numbers in front of the designer, and changed the spec first, then the code."
+Where in code: `STORYBOARD.md` §0.4, `client/src/landing/storyboard.js` (`S2`)
+
 ## Every dependency, and why
 - `express`: routing. Version 5 passes async errors to the error handler.
 - `pg`: PostgreSQL driver.
