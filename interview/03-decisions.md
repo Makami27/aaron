@@ -316,6 +316,24 @@ Trade-off: a green `/api/health` doesn't prove the database works; that's what `
 Say it in an interview: "My liveness check costs nothing. The database check exists, but nothing polls it."
 Where in code: `server/src/routes/health.js`, `server/tests/health.test.js`
 
+## Clear glass instead of a transmissive sapphire
+Problem: on the live site the dial looked blurred through the crystal while the case and strap were sharp.
+Options: A) render the transmission pass at full resolution; B) a thin, low-opacity glass layer; C) make the crystal's faces draw nothing and keep only its rim as faint glass.
+Chose: C, in every mode, plus a pixel-ratio floor of 1.5 on desktop
+Why: measured, not guessed (dial sharpness as Laplacian variance at 1366x657). Live as shipped: 18; full quality with the real sapphire: 179; the crystal truly hidden: 1346 live, 1741 full. three.js samples what is behind a transmissive material from a filtered render target, so the sapphire softened the dial even at full resolution. A low-opacity layer was a visible veil (opacity 0.1: 385; 0.03: 923). Transparent faces measured the same as no crystal (1346 / 1743), and the extra render pass is gone.
+Trade-off: the crystal no longer refracts or reflects across the dial; only its rim shows (enough for the S4 label). A reflections-only glass is in POLISH.md. Lesson: my first "crystal hidden" test toggled a node the rig re-shows every frame, and an image library's stats() read the whole screenshot, not the crop; both gave wrong conclusions until I looked at the crops.
+Say it in an interview: "Two of my first measurements were wrong, and the crops caught it. The fix only went in once 'with crystal' and 'without crystal' gave the same number in both render modes."
+Where in code: `client/src/landing/scene/Watch.jsx` (`withClearGlass`), `client/src/landing/storyboard.js` (`QUALITY`)
+
+## A capture check that fails on overlapping text
+Problem: text sized in pixels but placed in % of the height collided on short desktop windows (S5 counter and spec line, S6 price and button), and screenshots alone didn't stop it shipping.
+Options: A) eyeball screenshots; B) a CSS rule of thumb; C) measure every visible DOM text box at four desktop sizes and fail the run on any intersection.
+Chose: C
+Why: the dev hooks already report each text box and its effective opacity (including faded parents), so the check is a pairwise rectangle test. It was proven both ways: with the fix stashed it reported 18 overlaps and exited 1; with the fix, 0.
+Trade-off: only DOM text is checked. The 3D words (LAPIS, LAZULI, AARON) and the watch itself are not; the portrait zone check covers those for recordings.
+Say it in an interview: "Overlaps are a number in my pipeline, not a screenshot someone has to notice."
+Where in code: `scripts/capture.mjs` (`checkDesktopOverlaps`), `client/src/dev/aaron.js` (`effectiveOpacity`)
+
 ## Every dependency, and why
 - `express`: routing. Version 5 passes async errors to the error handler.
 - `pg`: PostgreSQL driver.

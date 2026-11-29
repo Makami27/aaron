@@ -292,10 +292,10 @@ doesn't need real-time speed. Live visitors get **live**, tuned for 60 fps.
 
 | | full (`?record`, `?quality=full`) | live (visitors) |
 |---|---|---|
-| Device pixel ratio | `window.devicePixelRatio` exactly (3 at 360x640 @3x = 1080x1920) | adaptive: drei `PerformanceMonitor` maps its factor (start 0.5) onto 0.75 → min(2, device), in 0.05 steps |
+| Device pixel ratio | `window.devicePixelRatio` exactly (3 at 360x640 @3x = 1080x1920) | adaptive: drei `PerformanceMonitor` maps its factor (start 0.5) onto 0.75 → min(2, device), in 0.05 steps. **Desktop** (fine pointer, landscape): floor 1.5, even on 1x screens (live-site fix A) |
 | Composer MSAA | 4 | 0 |
 | Bloom resolution | 1 | 0.5 |
-| Crystal transmission pass | 1 (`transmissionResolutionScale`) | 0.5 |
+| Glass (crystal, caseback window) | **clear, non-transmissive** (live-site fix A): crystal faces draw nothing, bevel and frosted edge stay as faint glass | same. The transmissive sapphire softened the dial in both profiles (1366x657 dial sharpness: live 18, full 179; crystal hidden 1346 / 1741) |
 | Shadow map | 2048 | 1024 |
 
 Measured 26 Nov 2026, S1 autoplay, headless Chrome on Intel HD 520: live 360x640 @2 → 60.0 fps (DPR
@@ -709,3 +709,17 @@ Each frame's JSON (camera, part offsets, `renderer.info`) is compared with these
    transparent; darkens the dial L* 45.5 → 37.1), wider bevel (9.6), height over the bezel (9.1-9.6),
    face specular 0.6 (9.6, more Bezel glare), frosted bevel (9.9, Bezel glare L* +6.5 on 23.5% of
    the dial). The frosted edge wall is the best trade.
+
+---
+
+## Live-site fixes (30 Nov 2026). Visitors only, except A, which also sharpens `?record`
+
+| Fix | What changed | Where |
+|---|---|---|
+| A | Crystal and caseback window are clear, non-transmissive glass in **both** profiles (the crystal's faces draw nothing; its rim stays). Dial sharpness at 1366x657, as built vs crystal hidden: live 18 → 1346 (hidden 1348), full 179 → 1743 (hidden 1743). Desktop DPR floor 1.5 (§1.10). This changes `?record` too: its dial is now sharp | `scene/Watch.jsx` (`withClearGlass`), `QUALITY` |
+| B1 | The minimal header fades out over S5 t 0.15-0.25 and back over 0.92-1.0, so the S5 title never sits under it | `S5.headerHidden`, `MiniHeader.jsx` |
+| B2 | S5 spec line: top edge 12 px (× scale) under the "vph · 4 Hz" line, no longer centred on y 77% | `landing.css` |
+| B3 | S6 price, product line and button: one stack from the price (centre still y 64%), gap `clamp(6px, 1.8svh, 18px)` | `landing.css` (`html:not(.is-recording)`) |
+| C | Every header, landing included: "Watches" + bag icon with the item count | `components/BagLink.jsx` |
+| F | `scripts/capture.mjs` fails the run if any visible DOM text box overlaps another, or the header's wordmark/nav, at 980x535, 1366x657, 1440x789, 1920x969 | `checkDesktopOverlaps` |
+

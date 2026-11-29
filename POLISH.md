@@ -13,12 +13,16 @@ proof. Positions are % of the 360x640 @3x frame (x from the left, y from the top
 | 5 | S3, p 0.33-0.34 | both | Strap ring cut off at the right edge before it centres | watch: fix only if it looks wrong in motion |
 | 6 | S4 labels, p ≈ 0.6-0.66 | both | Leader lines too faint to survive on a phone | open |
 | 7 | S4 hold, p ≈ 0.6-0.66 | both | Mainplate still partly inside the case ring | open: if there's time |
-| 8 | S5, p ≈ 0.71-0.84 | visitors only | Spec line sits on the counter's unit line | open |
-| 9 | S5, p ≈ 0.70-0.84 | visitors only | Header wordmark overlaps the S5 title | open |
+| 8 | S5, p ≈ 0.71-0.84 | visitors only | Spec line sits on the counter's unit line | fixed (live-site fix B2: stacked under the unit line) |
+| 9 | S5, p ≈ 0.70-0.84 | visitors only | Header wordmark overlaps the S5 title | fixed (live-site fix B1: header fades out for the title) |
 | 10 | S5, p ≈ 0.71-0.84 | both | Steel plates (mainplate, bridges) look flat | open |
 | 11 | S5, p ≈ 0.68-0.84 | both | Particle vortex may only drift, not visibly swirl | open: check in the 30 s recording |
 | 12 | S5, p ≈ 0.71-0.84 | both | Counter may be ~15% too big | open |
 | 13 | S6 landing, p ≈ 0.86-0.884 | both | The mainplate's dial side reads as a flat white disc until the dial lands (steel back at tone 1 under full light; cf. 10) | open |
+| 14 | S4 hold, p ≈ 0.6-0.66 | desktop | Exploded stack is small on short desktop windows, with empty width either side | open |
+| 15 | S4 explode, p ≈ 0.54 | visitors, portrait | "Crystal" label passes over the minimal header's "AARON" wordmark while the crystal lifts | open |
+| 16 | S1-S3, S6 | both | Crystal has no reflections across the dial (faces are fully transparent since fix A) | open |
+| 17 | all | visitors, 1920x969 | Desktop DPR floor 1.5 drops to ~37 fps at 1920x969 on the build laptop | open: decide |
 
 ## 1. Crown face is a flat white disc at p 0.25
 
@@ -173,4 +177,46 @@ proof. Positions are % of the 360x640 @3x frame (x from the left, y from the top
   user's "steel tone returns to 1 over t 0–0.2"); b) a few degrees more env rotation in t 0.1-0.3;
   c) leave it: it lasts about a second of the 30 s video.
 - Done when: p 0.876 shows the mainplate with a visible gradient, and S6 t 0.2 still matches the brief.
+
+## 14. S4 exploded view is small on short desktop screens
+
+- From the live-site fixes (item E, optional, not done). The S4 camera keeps the vertical fov, so on
+  a short, wide window (e.g. 1366x657, 980x535) the whole stack shares the height while most of the
+  width is empty: at 1366x657 p 0.64 the stack is about x 44-56% wide
+  (`captures/overlap/1366x657/`).
+- Idea: on desktop only (aspect > 1), move the S4 hold camera closer by the ratio of free width,
+  clamped so the stack still fits between y ≈ 9% and 91% and the labels stay clear of the header
+  content (`node scripts/capture.mjs --only overlap` checks that). That is a §6 number for desktop:
+  agree it first.
+- Done when: at 1366x657 the stack is ≥ 1.25× its current height, every label still points at its
+  part, and the overlap check passes at all four desktop sizes.
+
+## 15. S4 "Crystal" label crosses the header wordmark (visitors, 360x640)
+
+- Found by the live-site size checks (30 Nov 2026), outside the requested fixes. At 360x640 the
+  label follows the crystal up as it explodes: p 0.54 label y 11.5-14.3%, x 13.6-26.9% vs the
+  wordmark y 9.7-13.7%, x 5.6-27.0% (opacity 0.91). By p 0.56 it is clear (label top 15.1%), and
+  through the hold (p 0.6-0.64) it stays below 14.7%. Desktop sizes pass the overlap check.
+- Options: fade the minimal header during the S4 explode on portrait (like S5, B1), or start the
+  label fade-in once the crystal is past y ≈ 15%.
+- Done when: a 360x640 visitor sweep (51 steps) reports no text overlap.
+
+## 16. Crystal reflections without a veil
+
+- Since live-site fix A (30 Nov 2026) the crystal's faces draw nothing (opacity 0), because every
+  tested glass softened or veiled the dial (1366x657 dial sharpness, crystal hidden = 1346): real
+  transmission 18 (live) / 179 (full); clear glass opacity 0.1 → 385, 0.03 → 923; reflections-only
+  additive glass (black body, clearcoat 1) → 16 (the whole softbox reflection washes over the dial).
+- Idea: additive reflections-only glass with the environment turned right down for that material
+  (`envMapIntensity` ≈ 0.05-0.1, no clearcoat) so only a thin highlight band shows. Measure: dial
+  sharpness must stay ≥ 1200 at p 0.205 and the highlight must be visible at p 0 and 0.935.
+
+## 17. Desktop DPR floor 1.5 costs frames on large windows
+
+- Measured 30 Nov 2026 (headless, Intel HD 520, CPU at 100%), live autoplay over the whole page:
+  1366x657 at DPR 1.5 → 57.7 fps; 1920x969 at DPR 1.5 → 36.9 fps (p95 49.9 ms); phone 360x640 @2 →
+  57.8 fps.
+- Option: keep the 1.5 floor up to a pixel budget (e.g. 1366 × 657 × 1.5² ≈ 2.0 MP) and lower the
+  floor on bigger windows so the render stays within it (1920x969 → floor ≈ 1.03). The dial stays
+  sharp now that the glass doesn't blur it. Your call: the 1.5 floor was a requirement.
 
