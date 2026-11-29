@@ -87,6 +87,8 @@ export function createRig() {
       action: { opacity: 0, y: S6.rise, scale: 0.96 },
       header: 0,
     },
+    // Visitors: 1 = the minimal header is hidden (S5, live-site fix B1).
+    miniHeader: { hidden: 0 },
   };
 }
 

@@ -506,6 +506,9 @@ export const S5 = {
   },
   // DOM text. Rise: +8 px → 0 in (power2.out), 0 → -8 px out (power2.in), as S2.
   title: { lines: ['The heart', 'under the stone'], in: [0.25, 0.35], out: [0.92, 1.0] },
+  // Visitors (live-site fix B1): the minimal header fades out before the title comes in and back
+  // as it leaves, so the title never sits under "AARON" / "Watches".
+  headerHidden: { out: [0.15, 0.25], back: [0.92, 1.0] },
   // The counter (number + unit line) comes in and leaves with the title; the number counts
   // linearly over `count`, then holds.
   counter: { value: 28800, unit: 'vph · 4 Hz', count: [0.3, 0.9] },
@@ -689,6 +692,9 @@ export const QUALITY = {
   full: {
     name: 'full',
     adaptive: false,
+    // Clear glass here too: the transmissive sapphire softened the dial even at full resolution
+    // (see withClearGlass in Watch.jsx).
+    glass: 'clear',
     multisampling: 4,
     bloomResolutionScale: 1,
     transmissionResolutionScale: 1,
@@ -698,7 +704,10 @@ export const QUALITY = {
     name: 'live',
     adaptive: true,
     // PerformanceMonitor's factor (0-1) maps onto this DPR range, capped at the device's own.
-    dpr: { min: 0.75, max: 2, start: 0.5 },
+    // Desktop never goes below 1.5, even on a 1x screen (sharp dial; live-site fix A).
+    dpr: { min: 0.75, desktopMin: 1.5, max: 2, start: 0.5 },
+    // 'clear': non-transmissive glass (see withClearGlass in Watch.jsx).
+    glass: 'clear',
     multisampling: 0,
     bloomResolutionScale: 0.5,
     transmissionResolutionScale: 0.5,

@@ -95,6 +95,11 @@ export function Finale({ rig, isRecordMode }) {
         price: priceRef.current,
         product: product.current,
         [isRecordMode ? 'bio' : 'cta']: action.current,
+        // The full header's content (brand, nav); opacity comes from the wrapper.
+        ...(header.current && {
+          headerBrand: header.current.querySelector('.header-brand'),
+          headerNav: header.current.querySelector('.header-nav'),
+        }),
       },
     });
     return () => gsap.ticker.remove(update);

@@ -63,6 +63,56 @@ function setOpacity(object, meshes, opacity) {
   }
 }
 
+// The crystal and caseback window are non-transmissive "clear" glass in every mode (live-site fix
+// A, 30 Nov 2026). three.js draws whatever is behind a transmissive material into a separate render
+// target and samples it back filtered, so the dial behind the sapphire was always soft: at 1366x657
+// dial sharpness was 18 for live visitors (half-resolution target) and 179 at full quality, against
+// 1346 / 1741 with the crystal hidden. A low-opacity veil softened it too (opacity 0.1: 385;
+// 0.03: 923). So the crystal's two faces draw nothing (opacity 0: 1345, the same as no crystal),
+// while its polished bevel and frosted edge stay as faint glass, so the exploded crystal in S4 still
+// reads as a glass disc's rim. The transmission pass disappears, which is also cheaper.
+const GLASS_PART_MESHES = ['crystalGlass', 'casebackWindow'];
+const RIM_OPACITY = 0.1; // + 0.5 × roughness: the frosted edge reads more than the polished bevel
+
+// The crystal's faces are the one material with a tinted, dimmed specular (watch.js:
+// buildLandingCrystal); everything else transmissive there is its bevel or edge.
+const isCrystalFace = (material) => material.specularIntensity < 0.5;
+
+function clearGlass(material, meshName) {
+  if (!material.transmission) return material;
+  const isFace = meshName === 'crystalGlass' && isCrystalFace(material);
+  const glass = new THREE.MeshPhysicalMaterial({
+    color: material.color,
+    metalness: 0,
+    roughness: material.roughness,
+    ior: material.ior,
+    clearcoat: 1,
+    clearcoatRoughness: material.roughness,
+    transmission: 0,
+    transparent: true,
+    opacity: isFace ? 0 : Math.min(0.5, RIM_OPACITY + 0.5 * material.roughness),
+    depthWrite: false,
+  });
+  glass.visible = !isFace;
+  glass.name = `${material.name || 'glass'}-clear`;
+  return glass;
+}
+
+export function withClearGlass(root) {
+  for (const meshName of GLASS_PART_MESHES) {
+    root.getObjectByName(meshName)?.traverse((node) => {
+      if (!node.isMesh) return;
+      node.material = Array.isArray(node.material)
+        ? node.material.map((material) => clearGlass(material, meshName))
+        : clearGlass(node.material, meshName);
+    });
+  }
+  return root;
+}
+
+const prepare = (root, quality) =>
+  namedWatch(quality?.glass === 'clear' ? withClearGlass(root) : root);
+
 // Finds every part by name. Throws if one is missing, which the error boundary turns into the
 // poster fallback.
 export function namedWatch(root) {
@@ -125,7 +175,7 @@ function loadSourceModel() {
 
 function SourceWatch(props) {
   const model = use(loadSourceModel());
-  const watch = useMemo(() => namedWatch(model.clone()), [model]);
+  const watch = useMemo(() => prepare(model.clone(), props.quality), [model, props.quality]);
   return <WatchRig watch={watch} {...props} />;
 }
 
@@ -133,7 +183,7 @@ function GlbWatch(props) {
   const { scene } = useGLTF(MODEL_URL);
   // Use a clone: useGLTF caches `scene`, and React re-runs this memo whenever a sibling suspends
   // (the 3D text does while its font loads), so the original must never be re-parented.
-  const watch = useMemo(() => namedWatch(scene.clone()), [scene]);
+  const watch = useMemo(() => prepare(scene.clone(), props.quality), [scene, props.quality]);
   return <WatchRig watch={watch} {...props} />;
 }
 

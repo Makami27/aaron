@@ -265,10 +265,11 @@
   margin-top: calc(4px * var(--landing-scale));
 }
 
-/* Visitors only: centred on y 77%. */
+/* Visitors only. Stacked a fixed gap under the unit line (live-site fix B2): the counter's number
+   (64 px, line-height 1) is centred on y 70%, so the unit line ends 32 + 4 + 23.2 px below 70%. */
 .landing-movement-spec {
-  top: 77%;
-  transform: translateY(calc(-50% + var(--rise) * 1px * var(--landing-scale)));
+  top: calc(70% + (32px + 4px + 23.2px + 12px) * var(--landing-scale));
+  transform: translateY(calc(var(--rise) * 1px * var(--landing-scale)));
 }
 
 /* S6 (§8, v2.7): price, product line and action, centred. --rise / --scale come from the rig. */
@@ -338,6 +339,29 @@
   background: var(--lapis);
 }
 
+/* Visitors (live-site fix B3): price, product line and button form one stack, top edges chained
+   from the price's centre (still y 64%), with a gap that scales with the window height, so they
+   never overlap on short desktop windows. ?record keeps its checked §8 layout. */
+html:not(.is-recording) .landing-finale-price,
+html:not(.is-recording) .landing-finale-product,
+html:not(.is-recording) .landing-finale-cta {
+  --stack-gap: clamp(6px, 1.8svh, 18px);
+  transform: translate(-50%, calc(var(--rise) * 1px * var(--landing-scale)));
+}
+
+html:not(.is-recording) .landing-finale-price {
+  top: calc(64% - 22px * var(--landing-scale)); /* 40 px × 1.1, centred on 64% */
+}
+
+html:not(.is-recording) .landing-finale-product {
+  top: calc(64% + 22px * var(--landing-scale) + var(--stack-gap));
+}
+
+html:not(.is-recording) .landing-finale-cta {
+  top: calc(64% + (22px + 23.2px) * var(--landing-scale) + 2 * var(--stack-gap));
+  transform: translate(-50%, 0) scale(var(--scale));
+}
+
 /* Visitors: the shop's full header fades in over the minimal one in S6. */
 .landing-header {
   position: fixed;
@@ -381,12 +405,6 @@
 .mini-header-nav a {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-}
-
-.mini-header-count {
-  font-size: calc(14px * var(--landing-scale));
-  font-variant-numeric: tabular-nums;
 }
 
 /* Loader (§10). */

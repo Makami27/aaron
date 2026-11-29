@@ -1,5 +1,6 @@
-// Top bar: brand, catalogue link and bag.
+// Top bar: brand, "Watches" and the bag icon with its count (the same on every page).
 import { Link } from 'react-router-dom';
+import { BagLink } from './BagLink.jsx';
 import './Header.css';
 
 export function Header({ bagCount }) {
@@ -10,7 +11,7 @@ export function Header({ bagCount }) {
       </Link>
       <nav className="header-nav">
         <Link to="/watches">Watches</Link>
-        <Link to="/bag">Bag{bagCount > 0 && ` (${bagCount})`}</Link>
+        <BagLink count={bagCount} />
       </nav>
     </header>
   );

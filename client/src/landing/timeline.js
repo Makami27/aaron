@@ -415,6 +415,10 @@ function addS5(timeline, rig) {
   const tween = (target, from, to, start, end, ease) =>
     addTween(timeline, target, from, to, p(start), p(end), ease);
 
+  // The minimal header steps aside for the S5 title (visitors; ?record has no header).
+  tween(rig.miniHeader, { hidden: 0 }, { hidden: 1 }, ...S5.headerHidden.out, 'power1.inOut');
+  tween(rig.miniHeader, { hidden: 1 }, { hidden: 0 }, ...S5.headerHidden.back, 'power1.inOut');
+
   // Camera and target: power2.inOut to t 0.3, then linear. Orientation: power2.inOut both legs.
   S5.keys.slice(1).forEach((to, i) => {
     const from = S5.keys[i];

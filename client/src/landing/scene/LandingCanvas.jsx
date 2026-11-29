@@ -41,9 +41,15 @@ function WhenCompiled({ onReady }) {
 
 // Live visitors only (§1.10): drei's PerformanceMonitor watches the frame rate and moves the
 // device pixel ratio up or down within the profile's range.
+// Desktop (a mouse and a wide window) never drops below `desktopMin`, even on a 1x screen, so the
+// watch and its dial stay crisp; phones keep the full adaptive range.
+const isDesktop = () =>
+  window.matchMedia('(pointer: fine)').matches && window.innerWidth >= window.innerHeight;
+
 function liveDprRange(quality) {
-  const max = Math.min(quality.dpr.max, window.devicePixelRatio);
-  const min = Math.min(quality.dpr.min, max);
+  const floor = isDesktop() ? quality.dpr.desktopMin : quality.dpr.min;
+  const max = Math.max(floor, Math.min(quality.dpr.max, window.devicePixelRatio));
+  const min = Math.min(floor, max);
   return { min, max, start: min + (max - min) * quality.dpr.start };
 }
 
@@ -85,7 +91,7 @@ export default function LandingCanvas({ rig, quality, motionScale, labels, onRea
       <CameraRig rig={rig} />
       <Suspense fallback={null}>
         <Studio rig={rig} quality={quality} />
-        <Watch rig={rig} motionScale={motionScale} labels={labels} />
+        <Watch rig={rig} motionScale={motionScale} labels={labels} quality={quality} />
         <HeroWords rig={rig} skipIntro={motionScale === 0} />
         <VerticalWord rig={rig} />
         <ProgressRing rig={rig} />

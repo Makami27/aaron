@@ -1,22 +1,10 @@
 // The minimal transparent header visitors see on the landing page (§3), below TikTok's top 8%.
-// In S6 the full header replaces it (§8): it fades out as that one fades in.
+// It steps aside during the S5 title, and in S6 the full header replaces it (§8).
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { Link } from 'react-router-dom';
+import { BagLink } from '../components/BagLink.jsx';
 import { useBag } from '../lib/bag.jsx';
-
-function BagIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
-      <path
-        d="M4 6.5h12l-1 11H5l-1-11Zm3 0V5a3 3 0 0 1 6 0v1.5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.3"
-      />
-    </svg>
-  );
-}
 
 export function MiniHeader({ rig }) {
   const { items } = useBag();
@@ -25,12 +13,19 @@ export function MiniHeader({ rig }) {
 
   useEffect(() => {
     const update = () => {
-      const shown = 1 - rig.finale.header;
+      const shown = (1 - rig.finale.header) * (1 - rig.miniHeader.hidden);
       header.current.style.opacity = String(shown);
       header.current.style.visibility = shown > 0 ? 'visible' : 'hidden';
     };
     gsap.ticker.add(update);
     update();
+    // Its content, not the full-width band: text may sit in the band's empty middle.
+    window.__aaron?.register({
+      dom: {
+        miniHeaderBrand: header.current.querySelector('.mini-header-brand'),
+        miniHeaderNav: header.current.querySelector('.mini-header-nav'),
+      },
+    });
     return () => gsap.ticker.remove(update);
   }, [rig]);
 
@@ -40,11 +35,8 @@ export function MiniHeader({ rig }) {
         AARON
       </Link>
       <nav className="mini-header-nav">
-        <Link to="/watches">Shop</Link>
-        <Link to="/bag" aria-label={count > 0 ? `Bag, ${count} items` : 'Bag'}>
-          <BagIcon />
-          {count > 0 && <span className="mini-header-count">{count}</span>}
-        </Link>
+        <Link to="/watches">Watches</Link>
+        <BagLink count={count} />
       </nav>
     </header>
   );
