@@ -7,8 +7,8 @@
 // anything that must stay clear of TikTok's UI is inside it.
 //
 // Needs the Vite dev server (window.__aaron only exists in dev): npm run dev:client
-// Usage: node scripts/capture.mjs [--url http://localhost:5173/] [--only portrait|desktop]
-//          [--visitor] [--record] [--steps 10] [--extra 0.64,0.935] [--time 0] [--autoplay 8]
+// Usage: node scripts/capture.mjs [--url http://localhost:5173/] [--only portrait|desktop|overlap]
+//          [--visitor] [--record] [--skip-overlap] [--steps 10] [--extra 0.64,0.935] [--time 0] [--autoplay 8]
 //   --visitor   capture portrait in visitor mode instead of ?record
 //   --record    capture desktop in ?record mode too
 //   --time      frozen scene clock for every still (default 4.5 s: intro done, S1 yaw sway at 0)
@@ -46,6 +46,7 @@ const { values: options } = parseArgs({
     autoplay: { type: 'string' },
     visitor: { type: 'boolean', default: false },
     record: { type: 'boolean', default: false },
+    'skip-overlap': { type: 'boolean', default: false },
   },
 });
 
@@ -156,6 +157,82 @@ function contactSheetHtml(title, viewport, frames) {
   <main>${cells}</main>`;
 }
 
+// Desktop text-overlap check (live-site fix F): at these visitor window sizes, no visible DOM text
+// box may overlap another, or the header's content (wordmark, nav). The two headers cross-fade in
+// S6 (one replaces the other), so a header-header pair doesn't count.
+const OVERLAP_SIZES = [
+  [980, 535],
+  [1366, 657],
+  [1440, 789],
+  [1920, 969],
+];
+const VISIBLE_OPACITY = 0.05;
+// Header content boxes (brand, nav) of the minimal and the full header.
+const isHeader = (name) => /^(miniHeader|header)(Brand|Nav)$/.test(name);
+const OVERLAP_SLACK = 0.05; // % of the viewport: boxes that only touch don't count
+
+function textOverlaps(dump) {
+  const boxes = Object.entries(dump.dom ?? {}).filter(
+    ([, text]) =>
+      text.opacity >= VISIBLE_OPACITY &&
+      text.screen.x1 - text.screen.x0 > 0 &&
+      text.screen.y1 - text.screen.y0 > 0,
+  );
+  const found = [];
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length; j++) {
+      const [nameA, a] = boxes[i];
+      const [nameB, b] = boxes[j];
+      if (isHeader(nameA) && isHeader(nameB)) continue;
+      const overlapX = Math.min(a.screen.x1, b.screen.x1) - Math.max(a.screen.x0, b.screen.x0);
+      const overlapY = Math.min(a.screen.y1, b.screen.y1) - Math.max(a.screen.y0, b.screen.y0);
+      if (overlapX > OVERLAP_SLACK && overlapY > OVERLAP_SLACK) {
+        found.push({ a: nameA, b: nameB, boxA: a.screen, boxB: b.screen });
+      }
+    }
+  }
+  return found;
+}
+
+async function checkDesktopOverlaps(browser) {
+  const failures = [];
+  for (const [width, height] of OVERLAP_SIZES) {
+    const viewport = { width, height, scale: 1 };
+    const dir = resolve(options.out, 'overlap', `${width}x${height}`);
+    await mkdir(dir, { recursive: true });
+    const url = landingUrl(options.url, false);
+    const { context, page } = await openLanding(browser, viewport, url, Number(options.ready));
+    await page.evaluate((seconds) => window.__aaron.freezeTime(seconds), Number(options.time));
+    const frames = [];
+    for (const progress of progressList) {
+      await page.evaluate((p) => window.__aaron.setProgress(p), progress);
+      await page.waitForTimeout(Number(options.settle));
+      const dump = await page.evaluate(() => window.__aaron.dump());
+      const overlaps = textOverlaps(dump);
+      frames.push({ progress, dom: dump.dom, overlaps });
+      if (overlaps.length > 0) {
+        const file = `p${label(progress)}.png`;
+        await page.screenshot({ path: resolve(dir, file) });
+        for (const overlap of overlaps)
+          failures.push({
+            size: `${width}x${height}`,
+            progress,
+            file: resolve(dir, file),
+            ...overlap,
+          });
+      }
+    }
+    await writeFile(
+      resolve(dir, 'overlap.json'),
+      JSON.stringify({ url: url.href, viewport, frames }, null, 2),
+    );
+    await context.close();
+    const count = frames.reduce((sum, frame) => sum + frame.overlaps.length, 0);
+    console.log(`overlap ${width}x${height}: ${count === 0 ? 'OK' : `${count} overlap(s)`}`);
+  }
+  return failures;
+}
+
 async function captureViewport(browser, name, viewport) {
   const url = landingUrl(options.url, viewport.isRecordMode);
   const size = `${viewport.width * viewport.scale}x${viewport.height * viewport.scale}`;
@@ -230,7 +307,7 @@ async function captureViewport(browser, name, viewport) {
 const browser = await openChrome();
 try {
   const names = options.only ? [options.only] : Object.keys(VIEWPORTS);
-  for (const name of names) {
+  for (const name of names.filter((n) => n !== 'overlap')) {
     const result = await captureViewport(browser, name, VIEWPORTS[name]);
     console.log(
       `${result.name}: ${result.dir} (canvas ready: ${result.isReady}, console warnings/errors: ${result.problems})`,
@@ -246,6 +323,19 @@ try {
     console.error(`${result.name}: ${result.violations.length} safe-zone violation(s):`);
     for (const v of result.violations) {
       console.error(`  p ${label(v.progress)} ${v.category} "${v.name}": ${v.problem}`);
+    }
+  }
+  const runsOverlap = options.only ? options.only === 'overlap' : !options['skip-overlap'];
+  if (runsOverlap) {
+    const failures = await checkDesktopOverlaps(browser);
+    if (failures.length === 0) {
+      console.log(`desktop text overlap OK (${OVERLAP_SIZES.map((s) => s.join('x')).join(', ')})`);
+    } else {
+      process.exitCode = 1;
+      console.error(`desktop text overlap: ${failures.length} overlap(s):`);
+      for (const f of failures) {
+        console.error(`  ${f.size} p ${label(f.progress)} "${f.a}" × "${f.b}" → ${f.file}`);
+      }
     }
   }
 } finally {

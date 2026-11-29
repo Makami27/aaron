@@ -181,7 +181,19 @@ function describeParts() {
   );
 }
 
-// Registered DOM text: its box as % of the viewport and its computed opacity.
+// What the viewer actually sees: the element's opacity times every ancestor's, and 0 when any of
+// them is visibility: hidden or display: none.
+function effectiveOpacity(element) {
+  let opacity = 1;
+  for (let node = element; node && node !== document.documentElement; node = node.parentElement) {
+    const style = getComputedStyle(node);
+    if (style.display === 'none' || style.visibility === 'hidden') return 0;
+    opacity *= Number(style.opacity);
+  }
+  return opacity;
+}
+
+// Registered DOM text: its box as % of the viewport and its effective opacity.
 function describeDom() {
   if (!registry.dom) return null;
   const entries = Object.entries(registry.dom).filter(([, element]) => element?.isConnected);
@@ -193,7 +205,7 @@ function describeDom() {
       return [
         name,
         {
-          opacity: round(Number(getComputedStyle(element).opacity)),
+          opacity: round(effectiveOpacity(element)),
           screen: {
             x0: round((rect.left / width) * 100),
             x1: round((rect.right / width) * 100),
