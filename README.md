@@ -1,4 +1,4 @@
-# AARON watches
+# AARON watches-3d model centerpiece
 
 A full-stack shop for a fictional watch brand. Twelve watches, each with a dial cut from a different stone,
 and many of them the last one.
