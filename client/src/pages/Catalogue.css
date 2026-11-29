@@ -1,9 +1,9 @@
+/* A centred column, max 1280 px, with side padding that grows with the window. */
 .catalogue {
-  padding-top: calc(var(--header-height) + 2.5rem);
-}
-
-.catalogue > :not(.catalogue-grid) {
-  margin-inline: var(--gutter);
+  width: 100%;
+  max-width: calc(1280px + 2 * clamp(20px, 4vw, 56px));
+  margin-inline: auto;
+  padding: calc(var(--header-height) + 2.5rem) clamp(20px, 4vw, 56px) var(--section);
 }
 
 .catalogue-message {
@@ -15,7 +15,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 1rem 2.5rem;
-  padding: 2rem 0 1.75rem;
+  padding: 2rem 0 0;
+  margin-bottom: clamp(28px, 4vw, 48px); /* breathing room above the grid */
 }
 
 .filter {
@@ -74,27 +75,27 @@
   color: var(--ink);
 }
 
-/* A tray of stone: the colour fields touch, with no gaps or frames. */
+/* 3 columns from 1100 px, 2 from 640 px, 1 below (live-site fix D). */
 .catalogue-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: 1fr;
+  gap: clamp(16px, 2.2vw, 32px);
 }
 
-@media (max-width: 64rem) {
-  .catalogue-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-  .filter-sort {
-    margin-left: 0;
-  }
-}
-
-@media (max-width: 44rem) {
+@media (min-width: 640px) {
   .catalogue-grid {
     grid-template-columns: repeat(2, 1fr);
   }
-  .catalogue-grid .tile {
-    grid-template-columns: 1fr;
-    padding: 0.9rem;
+}
+
+@media (min-width: 1100px) {
+  .catalogue-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 64rem) {
+  .filter-sort {
+    margin-left: 0;
   }
 }

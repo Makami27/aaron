@@ -4,7 +4,9 @@
   gap: clamp(1.5rem, 5vw, 6rem);
   align-items: center;
   min-height: 100vh;
-  padding: calc(var(--header-height) + 1rem) var(--gutter) 4rem;
+  /* The stone colour stays full width; the content keeps to the catalogue's 1280 px column. */
+  padding: calc(var(--header-height) + 1rem) max(clamp(20px, 4vw, 56px), calc((100% - 1280px) / 2))
+    4rem;
 }
 
 .product-photo {
