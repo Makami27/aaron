@@ -704,8 +704,10 @@ export const QUALITY = {
     name: 'live',
     adaptive: true,
     // PerformanceMonitor's factor (0-1) maps onto this DPR range, capped at the device's own.
-    // Desktop never goes below 1.5, even on a 1x screen (sharp dial; live-site fix A).
-    dpr: { min: 0.75, desktopMin: 1.5, max: 2, start: 0.5 },
+    // Desktop floor (live-site fix A): 1.5, even on a 1x screen, as long as the frame stays within
+    // `desktopPixelBudget` render pixels (1366x657 at 1.5 ≈ 2.02 MP). Bigger windows get a lower
+    // floor, never below 1: at 1920x969 the 1.5 floor ran at ~37 fps on the build laptop.
+    dpr: { min: 0.75, desktopMin: 1.5, desktopPixelBudget: 2_020_000, max: 2, start: 0.5 },
     // 'clear': non-transmissive glass (see withClearGlass in Watch.jsx).
     glass: 'clear',
     multisampling: 0,

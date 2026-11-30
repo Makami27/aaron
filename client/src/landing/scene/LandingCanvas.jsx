@@ -41,13 +41,21 @@ function WhenCompiled({ onReady }) {
 
 // Live visitors only (§1.10): drei's PerformanceMonitor watches the frame rate and moves the
 // device pixel ratio up or down within the profile's range.
-// Desktop (a mouse and a wide window) never drops below `desktopMin`, even on a 1x screen, so the
-// watch and its dial stay crisp; phones keep the full adaptive range.
+// Desktop (a mouse and a wide window) keeps a floor so the watch and its dial stay crisp even on a
+// 1x screen: `desktopMin`, lowered on big windows so the frame stays within `desktopPixelBudget`
+// render pixels, and never below 1. Phones keep the full adaptive range.
 const isDesktop = () =>
   window.matchMedia('(pointer: fine)').matches && window.innerWidth >= window.innerHeight;
 
+export function desktopDprFloor(dpr, width, height) {
+  const withinBudget = Math.sqrt(dpr.desktopPixelBudget / (width * height));
+  return Math.min(dpr.desktopMin, Math.max(1, Math.round(withinBudget * 20) / 20));
+}
+
 function liveDprRange(quality) {
-  const floor = isDesktop() ? quality.dpr.desktopMin : quality.dpr.min;
+  const floor = isDesktop()
+    ? desktopDprFloor(quality.dpr, window.innerWidth, window.innerHeight)
+    : quality.dpr.min;
   const max = Math.max(floor, Math.min(quality.dpr.max, window.devicePixelRatio));
   const min = Math.min(floor, max);
   return { min, max, start: min + (max - min) * quality.dpr.start };

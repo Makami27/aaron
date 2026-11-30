@@ -22,7 +22,7 @@ proof. Positions are % of the 360x640 @3x frame (x from the left, y from the top
 | 14 | S4 hold, p ≈ 0.6-0.66 | desktop | Exploded stack is small on short desktop windows, with empty width either side | open |
 | 15 | S4 explode, p ≈ 0.54 | visitors, portrait | "Crystal" label passes over the minimal header's "AARON" wordmark while the crystal lifts | open |
 | 16 | S1-S3, S6 | both | Crystal has no reflections across the dial (faces are fully transparent since fix A) | open |
-| 17 | all | visitors, 1920x969 | Desktop DPR floor 1.5 drops to ~37 fps at 1920x969 on the build laptop | open: decide |
+| 17 | all | visitors, 1920x969 | Desktop DPR floor 1.5 drops to ~37 fps at 1920x969 on the build laptop | fixed: floor capped by a 2.02 MP budget (1920x969 → 1.05) |
 
 ## 1. Crown face is a flat white disc at p 0.25
 
@@ -219,4 +219,7 @@ proof. Positions are % of the 360x640 @3x frame (x from the left, y from the top
 - Option: keep the 1.5 floor up to a pixel budget (e.g. 1366 × 657 × 1.5² ≈ 2.0 MP) and lower the
   floor on bigger windows so the render stays within it (1920x969 → floor ≈ 1.03). The dial stays
   sharp now that the glass doesn't blur it. Your call: the 1.5 floor was a requirement.
+- Done 30 Nov 2026: floor = clamp(√(2.02 MP ÷ window pixels), 1, 1.5), in 0.05 steps. Measured
+  live (12 s autoplay, same busy machine, CPU at 100%): 1366x657 DPR 1.5 → 45.5 fps; 1920x969 DPR
+  1.05 → 41.8 fps (92% of 1366x657, was 64% with the flat 1.5 floor); 1440x789 DPR 1.35 → 43.0 fps.
 
