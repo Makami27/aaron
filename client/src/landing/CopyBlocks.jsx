@@ -1,5 +1,6 @@
 // S2 copy (STORYBOARD.md §4): one DOM block per stop, in a fixed band under the watch.
-// ?record shows title + short fact; visitors see number + title + sentence.
+// ?record shows title + short fact; visitors see title + sentence (no "01 / 03" numbers since
+// 30 Nov 2026).
 // S3 copy (§5): "Slim profile", the same in both modes, centred on y 30%.
 // Opacity and the 8 px rise come from the rig on GSAP's ticker, never from React state.
 import { useEffect, useRef } from 'react';
@@ -39,11 +40,7 @@ export function CopyBlocks({ rig, isRecordMode }) {
           className="landing-copy-block"
           ref={(element) => (blocks.current[i] = element)}
         >
-          {/* v2.2: visitors see the number on the title row, so three sentence lines still fit. */}
-          <div className="landing-copy-heading">
-            {!isRecordMode && <p className="landing-copy-number">{copy.number}</p>}
-            <h2 className="landing-copy-title">{copy.title}</h2>
-          </div>
+          <h2 className="landing-copy-title">{copy.title}</h2>
           <p className="landing-copy-text">{isRecordMode ? copy.fact : copy.sentence}</p>
         </section>
       ))}

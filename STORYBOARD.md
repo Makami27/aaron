@@ -422,15 +422,15 @@ v2.2/2.3): bezel y 8.0-50.8%, centre (36.5%, 29.4%); crown x ≤ 83.2%; head 4.8
 **Copy blocks (S2)**: DOM, fixed band, left-aligned, box x 8%-78% (29-281 px).
 Motion: in = opacity 0→1 + y +8 px→0 (power2.out); out = opacity 1→0 + y 0→-8 px (power2.in).
 
-| Block | `?record` (title + fact) | Visitors: number / title / sentence |
+| Block | `?record` (title + fact) | Visitors: title / sentence |
 |---|---|---|
-| 1 | **Case** · 40 mm brushed steel | 01 / 03 · Case · 40 mm of brushed steel, with polished lugs that catch the light. |
-| 2 | **Bezel** · polished, stepped to the stone | 02 / 03 · Bezel · A thin polished ring, stepped down to the stone, so nothing sits between you and the dial. |
-| 3 | **Finishing** · brushed and polished | 03 / 03 · Finishing · Brushed sides, polished edges and crown. Two finishes you can feel with a thumbnail. |
+| 1 | **Case** · 40 mm brushed steel | Case · 40 mm of brushed steel, with polished lugs that catch the light. |
+| 2 | **Bezel** · polished, stepped to the stone | Bezel · A thin polished ring, stepped down so nothing stands between you and the stone. (30 Nov 2026) |
+| 3 | **Finishing** · brushed and polished | Finishing · Brushed sides, polished edges and crown. Two finishes you can feel under your thumb. (30 Nov 2026) |
 
 | Style | `?record` | Visitors |
 |---|---|---|
-| Number | — | 14 px wght 500 tabular `#566083`, on the title row before the title (v2.2) |
+| Number | — | removed 30 Nov 2026 (no "01 / 03" in either mode) |
 | Title | 32 px / 1.1 wght 300 `#10173a` | same |
 | Fact / sentence | 16 px / 1.45 wght 400 `#10173a`, one line | 16 px / 1.45, max 3 lines |
 | Block position | centre y 74% (title + fact ≈ 63 px: y 69-79%) | top at y 66%; may run to y 84% (no TikTok UI for visitors) |
@@ -722,4 +722,5 @@ Each frame's JSON (camera, part offsets, `renderer.info`) is compared with these
 | B3 | S6 price, product line and button: one stack from the price (centre still y 64%), gap `clamp(6px, 1.8svh, 18px)` | `landing.css` (`html:not(.is-recording)`) |
 | C | Every header, landing included: "Watches" + bag icon with the item count | `components/BagLink.jsx` |
 | F | `scripts/capture.mjs` fails the run if any visible DOM text box overlaps another, or the header's wordmark/nav, at 980x535, 1366x657, 1440x789, 1920x969 | `checkDesktopOverlaps` |
+| Copy (30 Nov 2026) | S2: no "01 / 03" numbers in either mode; new Bezel and Finishing sentences (visitors) | `storyboard.js` (`S2.copy`), `CopyBlocks.jsx` |
 

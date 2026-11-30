@@ -112,29 +112,14 @@
   transform: translateY(calc(var(--rise) * 1px * var(--landing-scale)));
 }
 
-.landing-copy-number,
 .landing-copy-title,
 .landing-copy-text {
   margin: 0;
 }
 
-/* Visitors: number 14 px and title on one row (v2.2), then up to three lines; top at y 66%. */
+/* Visitors: title, then up to three lines; top at y 66%. */
 .landing-copy.is-visitor .landing-copy-block {
   top: 66%;
-}
-
-.landing-copy-heading {
-  display: flex;
-  align-items: baseline;
-  gap: calc(12px * var(--landing-scale));
-}
-
-.landing-copy-number {
-  color: var(--slate);
-  font-size: calc(14px * var(--landing-scale));
-  font-weight: 500;
-  line-height: calc(18px * var(--landing-scale));
-  font-variant-numeric: tabular-nums;
 }
 
 .landing-copy-title {

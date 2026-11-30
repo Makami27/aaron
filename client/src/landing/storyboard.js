@@ -168,27 +168,23 @@ export const S2 = {
   // Through the Bezel stop's bezel centre: v2.2 y 36% → 29.5%; v2.3 x 50% → 36.5% (watch shift).
   crosshairCentre: [0.365, 0.295],
   copyRise: 8, // CSS px: in from +8 px, out to -8 px
-  // Copy text (§4). ?record shows title + fact; visitors number + title + sentence.
+  // Copy text (§4). ?record shows title + fact; visitors title + sentence.
   copy: [
     {
-      number: '01 / 03',
       title: 'Case',
       fact: '40 mm brushed steel',
       sentence: '40 mm of brushed steel, with polished lugs that catch the light.',
     },
     {
-      number: '02 / 03',
       title: 'Bezel',
       fact: 'polished, stepped to the stone',
-      sentence:
-        'A thin polished ring, stepped down to the stone, so nothing sits between you and the dial.',
+      sentence: 'A thin polished ring, stepped down so nothing stands between you and the stone.',
     },
     {
-      number: '03 / 03',
       title: 'Finishing',
       fact: 'brushed and polished',
       sentence:
-        'Brushed sides, polished edges and crown. Two finishes you can feel with a thumbnail.',
+        'Brushed sides, polished edges and crown. Two finishes you can feel under your thumb.',
     },
   ],
 };
