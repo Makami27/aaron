@@ -80,6 +80,7 @@ function CheckoutForm({ lines }) {
       <button className="button" disabled={isSending}>
         {isSending ? 'Opening Paystack…' : `Pay ${formatPrice(bagTotal(lines))} with Paystack`}
       </button>
+      <p className="checkout-test-note">Test mode: no real payment is taken.</p>
     </form>
   );
 }

@@ -14,8 +14,16 @@
 .checkout-form > :first-child,
 .checkout-form > :nth-child(4),
 .checkout-form > [role='alert'],
-.checkout-form > .button {
+.checkout-form > .button,
+.checkout-form > .checkout-test-note {
   grid-column: 1 / -1;
+}
+
+/* Sits right under the pay button. */
+.checkout-test-note {
+  margin-top: -0.5rem;
+  color: var(--slate);
+  font-size: var(--text-small);
 }
 
 .checkout-summary ul {

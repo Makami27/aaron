@@ -12,3 +12,15 @@
 .footer p {
   max-width: 60ch;
 }
+
+.footer a {
+  color: inherit;
+  text-decoration-color: var(--line);
+  text-underline-offset: 0.2em;
+}
+
+.footer a:hover,
+.footer a:focus-visible {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
